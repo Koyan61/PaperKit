@@ -34,7 +34,7 @@ const ICONS = {
   hand: P('M8 13V6a1.5 1.5 0 0 1 3 0v5 M11 11V4.5a1.5 1.5 0 0 1 3 0V11 M14 11V6.5a1.5 1.5 0 0 1 3 0V15c0 3.5-2.5 6-6 6-3 0-4.5-1.5-6-4l-2-3.5a1.4 1.4 0 0 1 2.4-1.4L8 14'),
   pages: '<rect x="5" y="3" width="10" height="13" rx="1"/>' + P('M9 19v2h10V8h-2'),
   moon: P('M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'), sun: '<circle cx="12" cy="12" r="4"/>' + P('M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5'),
-  gear: '<circle cx="12" cy="12" r="3"/>' + P('M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M5.6 18.4l2.1-2.1 M16.3 7.7l2.1-2.1'),
+  gear: P('M12 2.6l8.1 4.7v9.4L12 21.4l-8.1-4.7V7.3z') + '<circle cx="12" cy="12" r="3.2"/>', // a hex nut, the usual settings sign
   cut: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/>' + P('M8 16L18 4 M16 16L6 4'),
   copy: '<rect x="9" y="9" width="11" height="11" rx="1.5"/>' + P('M5 15V5a1 1 0 0 1 1-1h9'), dup: '<rect x="4" y="4" width="11" height="11" rx="1.5"/><rect x="9" y="9" width="11" height="11" rx="1.5"/>',
   paste: '<rect x="5" y="5" width="14" height="16" rx="1.5"/>' + P('M9 5V3h6v2 M9 11h6 M9 15h6'),

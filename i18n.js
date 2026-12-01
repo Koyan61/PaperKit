@@ -4,8 +4,8 @@
 (() => {
 const exact = {
   // tabs and top row
-  'Home': 'Giriş', 'Tools': 'Araçlar', 'Dark': 'Koyu', 'Light': 'Açık', 'Settings': 'Tercihler', 'Shortcuts': 'Kısayollar',
-  'Switch between light and dark mode': 'Açık ve koyu görünüm arasında geçiş yap', 'Settings (Ctrl+K)': 'Tercihler (Ctrl+K)', 'Keyboard shortcuts (F1)': 'Klavye kısayolları (F1)',
+  'Home': 'Giriş', 'Tools': 'Araçlar', 'Dark': 'Koyu', 'Light': 'Açık', 'Settings': 'Ayarlar', 'Shortcuts': 'Kısayollar',
+  'Switch between light and dark mode': 'Açık ve koyu görünüm arasında geçiş yap', 'Settings (Ctrl+K)': 'Ayarlar (Ctrl+K)', 'Keyboard shortcuts (F1)': 'Klavye kısayolları (F1)',
   'Close (Ctrl+W)': 'Kapat (Ctrl+W)',
   // main toolbar
   'File': 'Dosya', 'Page': 'Sayfa', 'Pointer': 'İşaretçi', 'Zoom': 'Yakınlaştırma', 'Find': 'Bul',
@@ -73,7 +73,7 @@ const exact = {
   // status line
   'Copied': 'Kopyalandı', 'Colour pick cancelled': 'Renk seçimi iptal edildi', 'No colour there': 'Orada renk yok', 'Draw a signature first': 'Önce bir imza çizin',
   'Exporting…': 'Dışa aktarılıyor…', 'Preparing print…': 'Yazdırma hazırlanıyor…', 'Print dialog opened': 'Yazdırma penceresi açıldı', 'Save cancelled': 'Kaydetme iptal edildi', 'Saving…': 'Kaydediliyor…',
-  'Settings saved': 'Tercihler kaydedildi', 'Text recognition found nothing': 'Metin tanıma bir şey bulamadı', 'Nothing to select on this page': 'Bu sayfada seçilecek bir şey yok',
+  'Settings saved': 'Ayarlar kaydedildi', 'Text recognition found nothing': 'Metin tanıma bir şey bulamadı', 'Nothing to select on this page': 'Bu sayfada seçilecek bir şey yok',
   'A document needs at least one page. Use Close (Ctrl+W) to close it.': 'Belgede en az bir sayfa olmalıdır. Kapatmak için Kapat\'ı (Ctrl+W) kullanın.',
   'Edit: click text to type in it, drag to move, right-click for more. Drag a box around text, images, lines and boxes to select them, then Delete removes.': 'Düzenle: yazmak için metne tıklayın, taşımak için sürükleyin, daha fazlası için sağ tıklayın. Metin, resim, çizgi ve kutuları seçmek için çevrelerine bir kutu çizin; Delete siler.',
   'Note added. Drag it to move it; click it to read or change it.': 'Not eklendi. Taşımak için sürükleyin; okumak veya değiştirmek için tıklayın.',
