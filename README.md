@@ -34,9 +34,9 @@ and the tools pane on the right. Both side panes can be closed.
 
 - Press `?` for the full shortcut list. Tools have single keys (V select, H hand, E edit, T text, U highlight, N note, D draw,
   R box, O ellipse, L line, A arrow, W whiteout, B blackout, I image, S sign).
-- Edit stays on until you pick another tool: click one line after another, and click an edited line again to change it.
-- In Select, double-click (or Enter / F2) a text object or note to edit it. A text box closes on a click outside it,
-  Esc (cancel) or Ctrl+Enter.
+- Edit (E): click PDF text or an image to select it, click selected text again (or Enter / double-click) to change it,
+  drag to move it, Delete to remove it. Shift+click or drag a box selects several; Ctrl+A selects everything on the page.
+- In Select (V) the same works for the objects you added. A text box closes on a click outside it, Esc (cancel) or Ctrl+Enter.
 - Arrow keys nudge the selected object, Ctrl+C / X / V / D copy, cut, paste and duplicate it, `]` and `[` change its stacking.
   Ctrl+V also pastes an image from the clipboard. With an image selected, Add Image replaces it.
 - Ctrl+wheel zooms at the pointer; the middle mouse button or the Hand tool pans. Shift while drawing gives squares,
@@ -47,7 +47,7 @@ and the tools pane on the right. Both side panes can be closed.
 
 - **Edit content covers, it does not remove.** The original text or image is hidden under a box in the background colour and an
   editable copy is drawn on top. The original stays inside the file, so **Whiteout, Blackout and Edit content are not secure
-  redaction.** Deleting the cover box brings the original back.
+  redaction.** Undo brings the original back. Deleting an image that lies behind text also hides that text.
 - Edited text is redrawn in DejaVu Sans, Serif or Mono, not in the PDF's own font. Rotated text cannot be edited or found by search.
 - An edited image is a picture of that area of the page, so anything drawn over it comes along.
 - Saving always writes a new file (`name-edited.pdf`). If the pages were reordered, deleted or merged, filled form fields are

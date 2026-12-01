@@ -98,10 +98,11 @@ body.drop #viewer { outline: 3px dashed var(--acc); outline-offset: -8px; }
 .ov { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: all; cursor: crosshair; touch-action: none; }
 .ov .obj, .ov .hint, .ov .handle { pointer-events: none; }
 #viewer[data-tool=select] .ov, #viewer[data-tool=edit] .ov, #viewer[data-tool=hand] .ov { pointer-events: none; }
-#viewer[data-tool=select] .obj { pointer-events: all; cursor: move; }
-#viewer[data-tool=select] .handle { pointer-events: all; cursor: nwse-resize; }
-#viewer[data-tool=edit] .hint, #viewer[data-tool=edit] .obj { pointer-events: all; cursor: pointer; }
-#viewer[data-tool=edit] text.obj { cursor: text; }
+#viewer[data-tool=select] .obj, #viewer[data-tool=edit] .obj { pointer-events: all; cursor: move; }
+#viewer[data-tool=select] .handle, #viewer[data-tool=edit] .handle { pointer-events: all; cursor: nwse-resize; }
+#viewer[data-tool=edit] .hint { pointer-events: all; cursor: pointer; }
+#viewer .ov .obj.cover { pointer-events: none; } /* the box hiding deleted or edited PDF content is never clickable */
+.marq { fill: #1473e61f; stroke: #1473e6; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
 #viewer[data-tool=text] .ov { cursor: text; }
 .hint { fill: #1473e60f; stroke: #1473e6; stroke-width: .6; stroke-dasharray: 2 2; }
 .hint:hover { fill: #1473e63a; }

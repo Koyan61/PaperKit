@@ -125,6 +125,7 @@ function layout(v, p) { // sizes only; the SVG, text and form layers scale by th
 function build(scrollTop) {
   commitEdit();
   V.forEach(v => { if (v.task) v.task.cancel(); });
+  if (S.sel && !S.sel.items.every(isObj)) S.sel = null;
   io.disconnect(); tio.disconnect(); visible.clear(); viewer.replaceChildren(); thumbs.replaceChildren(); V = [];
   if (!S.pages.length) setView('home');
   S.cur = clamp(S.cur, 0, Math.max(0, S.pages.length - 1));
@@ -272,23 +273,29 @@ function sampleColors(i, b) {
   return { bg: hex(bg), fg: far > 60 ? hex(fg) : '#000000' };
 }
 // "Edit content": cover the original with a box in the background colour and put an editable copy on top
-function convertLine(i, L) {
-  const p = S.pages[i], b = lineBox(L), c = sampleColors(i, b); snap();
-  p.objs.push({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, fill: c.bg, stroke: 'none', sw: 0, key: doneKey('t', L) });
-  p.objs.push({ t: 'text', x: L.x, y: L.y, size: Math.round(L.size * 100) / 100, color: c.fg, font: L.font, text: L.text });
-  select(i, p.objs.length - 1); editText(i, p.objs.length - 1); // stays in the Edit tool, so the next line is one click away
+const coverBox = (b, fill, key) => ({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, fill, stroke: 'none', sw: 0, key }); // never selectable; undo removes it
+const clampBox = (p, B) => { const b = { x: Math.max(0, B.x), y: Math.max(0, B.y) }; b.w = Math.min(p.w, B.x + B.w) - b.x; b.h = Math.min(p.h, B.y + B.h) - b.y; return b; };
+function makeLine(i, L) {
+  const p = S.pages[i], b = lineBox(L), c = sampleColors(i, b);
+  const o = { t: 'text', x: L.x, y: L.y, size: Math.round(L.size * 100) / 100, color: c.fg, font: L.font, text: L.text };
+  p.objs.push(coverBox(b, c.bg, doneKey('t', L)), o); return o;
 }
-async function convertImage(i, B) {
+async function makeImage(i, B) {
   const p = S.pages[i], pg = await pageProxy(p), s = Math.min(3, Math.sqrt(16e6 / (p.w * p.h)));
   const full = document.createElement('canvas'); full.width = Math.round(p.w * s); full.height = Math.round(p.h * s);
   await pg.render({ canvasContext: full.getContext('2d'), viewport: pg.getViewport({ scale: full.width / p.w }) }).promise;
-  const b = { x: Math.max(0, B.x), y: Math.max(0, B.y) }; b.w = Math.min(p.w, B.x + B.w) - b.x; b.h = Math.min(p.h, B.y + B.h) - b.y;
-  const crop = document.createElement('canvas'); crop.width = Math.max(1, Math.round(b.w * s)); crop.height = Math.max(1, Math.round(b.h * s));
+  const b = clampBox(p, B), crop = document.createElement('canvas'); crop.width = Math.max(1, Math.round(b.w * s)); crop.height = Math.max(1, Math.round(b.h * s));
   crop.getContext('2d').drawImage(full, -Math.round(b.x * s), -Math.round(b.y * s));
-  const c = sampleColors(i, b); snap();
-  p.objs.push({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, fill: c.bg, stroke: 'none', sw: 0, key: doneKey('i', B) });
-  p.objs.push({ t: 'image', x: b.x, y: b.y, w: b.w, h: b.h, src: crop.toDataURL('image/png') });
-  setTool('select'); select(i, p.objs.length - 1); status('Image is now movable. Delete it, resize it, or use Image to put another one in its place.');
+  const o = { t: 'image', x: b.x, y: b.y, w: b.w, h: b.h, src: crop.toDataURL('image/png') };
+  p.objs.push(coverBox(b, sampleColors(i, b).bg, doneKey('i', B)), o); return o;
+}
+// Delete on PDF text or an image: only the cover is added
+function coverHint(i, it) { const p = S.pages[i], b = isLine(it) ? lineBox(it) : clampBox(p, it); p.objs.push(coverBox(b, sampleColors(i, b).bg, doneKey(isLine(it) ? 't' : 'i', it))); }
+// selected PDF text and images become objects, so they can be moved; afterwards the selection holds objects only
+async function materialize() {
+  const sel = S.sel; if (!sel || sel.items.every(isObj)) return;
+  const out = []; for (const it of sel.items) out.push(isObj(it) ? it : isLine(it) ? makeLine(sel.pi, it) : await makeImage(sel.pi, it));
+  if (S.sel === sel) { sel.items = out; drawObjs(sel.pi); }
 }
 
 // ---------- objects on screen ----------
@@ -322,7 +329,7 @@ function objEl(o) {
 }
 function drawObjs(i) {
   const p = S.pages[i], v = V[i]; if (!v || !p) return; const g = v.svg; g.replaceChildren();
-  p.objs.forEach((o, k) => { const e = objEl(o); e.classList.add('obj'); e.dataset.k = k; g.append(e); });
+  p.objs.forEach((o, k) => { const e = objEl(o); e.classList.add('obj'); if (o.key) e.classList.add('cover'); e.dataset.k = k; g.append(e); });
   if (S.tool === 'edit' && v.hints) {
     const hint = (b, kind, n) => g.append(sv('rect', { x: b.x, y: b.y, width: b.w, height: b.h, class: 'hint ' + kind, 'data-kind': kind, 'data-n': n }));
     v.hints.imgs.forEach((b, n) => { if (!isDone(p, doneKey('i', b))) hint(b, 'img', n); });
@@ -332,12 +339,17 @@ function drawObjs(i) {
   S.hits.forEach((ht, n) => { if (ht.pi === i) g.append(sv('rect', { x: ht.x, y: ht.y, width: ht.w, height: ht.h, class: 'hit' + (n === S.hit ? ' cur' : '') })); });
   drawSel(i);
 }
+function itemBox(i, it) { // page-space box of an item
+  if (!isObj(it)) return isLine(it) ? lineBox(it) : it;
+  const v = V[i], e = v && v.svg.querySelector(`.obj[data-k="${S.pages[i].objs.indexOf(it)}"]`); if (!e) return null;
+  const b = e.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height };
+}
 function drawSel(i) {
-  const v = V[i], p = S.pages[i]; if (!v || !p) return; const g = v.svg; g.querySelectorAll('.selbox, .handle').forEach(e => e.remove());
+  const v = V[i]; if (!v || !S.pages[i]) return; const g = v.svg; g.querySelectorAll('.selbox, .handle').forEach(e => e.remove());
   if (!S.sel || S.sel.pi !== i) return;
-  const e = g.querySelector(`.obj[data-k="${S.sel.k}"]`), o = p.objs[S.sel.k]; if (!e || !o || o.editing) return;
-  const b = e.getBBox(); g.append(sv('rect', { x: b.x - 2, y: b.y - 2, width: b.width + 4, height: b.height + 4, class: 'selbox' }));
-  if (o.t !== 'ink' && o.t !== 'note') { const hx = o.t === 'line' ? o.x2 : b.x + b.width + 2, hy = o.t === 'line' ? o.y2 : b.y + b.height + 2; g.append(sv('circle', { cx: hx, cy: hy, r: 4 / S.zoom + 1.5, class: 'handle' })); }
+  for (const it of S.sel.items) { const b = it.editing ? null : itemBox(i, it); if (b) g.append(sv('rect', { x: b.x - 2, y: b.y - 2, width: b.w + 4, height: b.h + 4, class: 'selbox' })); }
+  const o = selObj(), b = o && !o.editing && o.t !== 'ink' && o.t !== 'note' ? itemBox(i, o) : null; // one object: resize handle
+  if (b) g.append(sv('circle', { cx: o.t === 'line' ? o.x2 : b.x + b.w + 2, cy: o.t === 'line' ? o.y2 : b.y + b.h + 2, r: 4 / S.zoom + 1.5, class: 'handle' }));
 }
 // redraw one object only (dragging, nudging): no page redraw, and an image is moved instead of decoded again
 function refreshObj(i, o) {
@@ -346,9 +358,11 @@ function refreshObj(i, o) {
   else { const e = objEl(o); e.classList.add('obj'); e.dataset.k = k; old.replaceWith(e); }
   drawSel(i);
 }
-const selObj = () => S.sel && S.pages[S.sel.pi] && S.pages[S.sel.pi].objs[S.sel.k];
-function select(pi, k) {
-  const old = S.sel; S.sel = pi == null ? null : { pi, k };
+const isObj = it => !!it.t, isLine = it => !it.t && it.size != null;
+const selObj = () => { const x = S.sel; return x && x.items.length === 1 && isObj(x.items[0]) && S.pages[x.pi] && S.pages[x.pi].objs.includes(x.items[0]) ? x.items[0] : null; }; // the one selected object, if any
+const selObjs = () => S.sel ? S.sel.items.filter(isObj) : [];
+function setSel(pi, items) {
+  const old = S.sel; S.sel = pi == null || !items || !items.length ? null : { pi, items };
   if (old) drawSel(old.pi); if (S.sel && !(old && old.pi === pi)) drawSel(pi);
   const o = selObj(); if (!o) return;
   // the style boxes show (and the next object gets) the selected object's style
@@ -356,14 +370,24 @@ function select(pi, k) {
   if (c) $('#color').value = S.color = c; if (o.sw) $('#sw').value = S.sw = o.sw;
   if (o.t === 'text') { $('#size').value = S.size = Math.round(o.size * 10) / 10; $('#font').value = S.font = o.font; }
 }
+function select(pi, k) { setSel(pi, pi == null ? null : [S.pages[pi].objs[k]]); }
+function selectAll() {
+  const i = S.cur, p = S.pages[i], v = V[i]; if (!p || !v) return; const items = p.objs.filter(o => !o.key);
+  if (S.tool === 'edit' && v.hints) {
+    items.push(...v.hints.lines.filter(L => !isDone(p, doneKey('t', L))));
+    items.push(...v.hints.imgs.filter(B => !isDone(p, doneKey('i', B)) && B.w * B.h < p.w * p.h * 0.9)); // not a page-sized background
+  }
+  setSel(i, items); status(items.length ? `${items.length} item(s) selected` : 'Nothing to select on this page');
+}
 function setTool(t) {
   commitEdit();
   S.tool = t; viewer.dataset.tool = t;
+  if (t !== 'edit' && S.sel && !S.sel.items.every(isObj)) S.sel = null; // PDF text and images are only selectable in Edit
   document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   const tb = [...document.querySelectorAll(`#bar2 [data-tool="${t}"]`)]; // open the tool bar that holds this tool
   if (tb.length && !tb.some(b => b.closest('.grp').dataset.g === S.group)) openGroup(tb[0].closest('.grp').dataset.g, true);
   visible.forEach(i => t === 'edit' ? ensureHints(i) : drawObjs(i));
-  if (t === 'edit') status('Click a line of text or an image to change it. The original is covered, not removed from the file.');
+  if (t === 'edit') status('Edit: click to select, click again to change text, drag to move, Delete to remove. Shift+click or drag a box to select several.');
 }
 // screen point -> page point (undoes zoom and the page's extra rotation)
 function toPt(e, i) {
@@ -401,35 +425,37 @@ const moveObj = (o, orig, dx, dy) => {
   if (o.t === 'line') { o.x1 = orig.x1 + dx; o.y1 = orig.y1 + dy; o.x2 = orig.x2 + dx; o.y2 = orig.y2 + dy; }
   else if (o.t === 'ink') o.pts = orig.pts.map((v, n) => v + (n % 2 ? dy : dx)); else { o.x = orig.x + dx; o.y = orig.y + dy; }
 };
+function openItem(i, it) { if (isObj(it)) return openObj(i, it); if (!isLine(it)) return; snap(); const o = makeLine(i, it); drawObjs(i); openObj(i, o); } // PDF text line: make it an object, then edit
 function openObj(i, o) { const k = S.pages[i].objs.indexOf(o); if (k < 0) return; if (o.t === 'text') { select(i, k); editText(i, k); } else if (o.t === 'note') editNote(i, o); }
 viewer.addEventListener('pointerdown', e => {
   if (e.target.closest('.ted, .forms')) return;
   if (e.button === 1 || (e.button === 0 && S.tool === 'hand')) { commitEdit(); pan = { x: e.clientX, y: e.clientY, l: viewer.scrollLeft, t: viewer.scrollTop }; viewer.classList.add('panning'); e.preventDefault(); return; }
   if (e.button !== 0) return;
-  const wrap = e.target.closest('.page'); if (!wrap) { commitEdit(); return; }
+  const t = S.tool, picking = t === 'select' || t === 'edit';
+  const wrap = e.target.closest('.page'); if (!wrap) { commitEdit(); if (picking && S.sel) setSel(null); return; }
   const i = +wrap.dataset.i, p = S.pages[i], pt = toPt(e, i), col = S.color, w = +S.sw || 1;
   // read what was hit before closing an open text editor: closing redraws the page and can remove an empty text object
   const hd = e.target.closest('.handle'), oe = e.target.closest('.obj'), ht = e.target.closest('.hint'), hit = oe ? p.objs[+oe.dataset.k] : null;
-  const hints = V[i].hints, line = ht && hints && ht.dataset.kind === 'line' ? hints.lines[+ht.dataset.n] : null, img = ht && hints && ht.dataset.kind === 'img' ? hints.imgs[+ht.dataset.n] : null;
+  const hints = V[i].hints, hint = ht && hints ? (ht.dataset.kind === 'line' ? hints.lines : hints.imgs)[+ht.dataset.n] : null, onText = !!e.target.closest('.textLayer span');
   commitEdit(); setCur(i);
-  const k = hit ? p.objs.indexOf(hit) : -1, t = S.tool;
   // Text boxes are opened by `pending`, which runs after the mouse button is released (see endPointer).
   // A box opened while the button is still down loses the focus again on release.
-  if (t === 'edit') {
-    e.preventDefault();
-    if (k >= 0 && hit.t === 'text') pending = () => openObj(i, hit);
-    else if (k >= 0) { setTool('select'); select(i, k); }
-    else if (line) pending = () => convertLine(i, line); else if (img) convertImage(i, img).catch(fail);
-    return;
-  }
-  if (t === 'select') {
-    if (!hd && k < 0) { if (S.sel) select(null); lastDown = null; return; }
+  if (picking) {
+    const item = hit && p.objs.includes(hit) ? hit : hint, one = selObj();
+    if (hd && one) { e.preventDefault(); drag = { i, o: one, mode: 'size', sx: pt.x, sy: pt.y, orig: cl(one), moved: false }; return; }
+    if (!item) {
+      lastDown = null;
+      if (onText) { if (S.sel) setSel(null); return; } // page text: the browser selects it
+      e.preventDefault(); const base = e.shiftKey && S.sel && S.sel.pi === i ? S.sel.items.slice() : []; if (!base.length && S.sel) setSel(null);
+      drag = { i, mode: 'marq', sx: pt.x, sy: pt.y, x: pt.x, y: pt.y, base }; return; // drag a box around items
+    }
     e.preventDefault(); // also keeps the browser from starting a text selection while dragging
-    if (k >= 0) select(i, k);
-    const o = selObj(); if (!o) return;
-    const now = performance.now(), dbl = !hd && lastDown && lastDown.o === o && now - lastDown.t < 450; lastDown = { o, t: now };
-    if (dbl) { lastDown = null; pending = () => openObj(i, o); return; }
-    drag = { i, o, mode: hd ? 'size' : 'move', sx: pt.x, sy: pt.y, orig: cl(o), moved: false }; return;
+    const cur = S.sel && S.sel.pi === i ? S.sel.items : [], had = cur.includes(item);
+    if (e.shiftKey || e.ctrlKey || e.metaKey) { setSel(i, had ? cur.filter(x => x !== item) : cur.concat([item])); lastDown = null; return; }
+    if (!had) setSel(i, [item]);
+    const now = performance.now(), dbl = lastDown && lastDown.item === item && now - lastDown.t < 450; lastDown = { item, t: now };
+    if (dbl) { lastDown = null; setSel(i, [item]); pending = () => openItem(i, item); return; }
+    drag = { i, mode: 'move', sx: pt.x, sy: pt.y, dx: 0, dy: 0, moved: false, item, had, objs: null, origs: null }; return;
   }
   e.preventDefault();
   if (t === 'text') { pending = () => { snap(); p.objs.push({ t: 'text', x: pt.x, y: pt.y, size: +S.size || 14, color: col, font: S.font, text: '' }); setTool('select'); select(i, p.objs.length - 1); drawObjs(i); editText(i, p.objs.length - 1); }; return; }
@@ -441,30 +467,48 @@ viewer.addEventListener('pointerdown', e => {
     : t === 'highlight' ? box({ fill: '#ffe600', op: 0.4, blend: 1 }) : box({ fill: t === 'blackout' ? '#000000' : '#ffffff' });
   snap(); p.objs.push(o); drawObjs(i); drag = { i, o, mode: 'new', sx: pt.x, sy: pt.y };
 });
+function dragFrame() { // at most one redraw per frame
+  dragRaf = 0; const d = drag; if (!d) return;
+  if (d.mode === 'marq') {
+    const g = V[d.i].svg; g.querySelectorAll('.marq').forEach(e => e.remove());
+    g.append(sv('rect', { x: Math.min(d.sx, d.x), y: Math.min(d.sy, d.y), width: Math.abs(d.x - d.sx), height: Math.abs(d.y - d.sy), class: 'marq' }));
+  } else if (d.mode === 'move') { if (d.objs) d.objs.length === 1 ? refreshObj(d.i, d.objs[0]) : drawObjs(d.i); }
+  else refreshObj(d.i, d.o);
+}
 addEventListener('pointermove', e => {
   if (pan) { viewer.scrollLeft = pan.l - (e.clientX - pan.x); viewer.scrollTop = pan.t - (e.clientY - pan.y); return; }
   if (!drag) return;
-  const { i, o, orig, sx, sy } = drag, pt = toPt(e, i); let dx = pt.x - sx, dy = pt.y - sy;
-  if (drag.mode === 'new') {
+  const d = drag, { i, o, orig, sx, sy } = d, pt = toPt(e, i); let dx = pt.x - sx, dy = pt.y - sy;
+  if (d.mode === 'marq') { d.x = pt.x; d.y = pt.y; }
+  else if (d.mode === 'new') {
     if (o.t === 'ink') { // every sampled point of the stroke, not just one per frame
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!evs.length) evs.push(e);
       for (const ce of evs) { const q = toPt(ce, i), n = o.pts.length; if (Math.hypot(q.x - o.pts[n - 2], q.y - o.pts[n - 1]) > 0.6) o.pts.push(q.x, q.y); }
     } else if (o.t === 'line') {
-      if (e.shiftKey) { const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4, d = Math.hypot(dx, dy); dx = d * Math.cos(a); dy = d * Math.sin(a); }
+      if (e.shiftKey) { const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4, len = Math.hypot(dx, dy); dx = len * Math.cos(a); dy = len * Math.sin(a); }
       o.x2 = sx + dx; o.y2 = sy + dy;
     } else {
       if (e.shiftKey) { const m = Math.max(Math.abs(dx), Math.abs(dy)); dx = m * (dx < 0 ? -1 : 1); dy = m * (dy < 0 ? -1 : 1); }
       o.x = Math.min(sx, sx + dx); o.y = Math.min(sy, sy + dy); o.w = Math.abs(dx); o.h = Math.abs(dy);
     }
+  } else if (d.mode === 'move') { // everything selected moves together; PDF text and images are turned into objects first
+    d.dx = dx; d.dy = dy;
+    if (!d.moved) {
+      if (Math.abs(dx) + Math.abs(dy) < 2) return; d.moved = true; snap();
+      const ready = () => { if (drag !== d || !S.sel) return; d.objs = selObjs(); d.origs = d.objs.map(cl); d.objs.forEach((x, n) => moveObj(x, d.origs[n], d.dx, d.dy)); dragFrame(); };
+      const sel = S.sel, pi = sel.pi;
+      if (sel.items.some(it => !isObj(it) && !isLine(it))) materialize().catch(fail).then(ready); // an image has to be cut out of the page first
+      else { if (!sel.items.every(isObj)) { sel.items = sel.items.map(it => isObj(it) ? it : makeLine(pi, it)); drawObjs(pi); } ready(); return; }
+    }
+    if (d.origs) d.objs.forEach((x, n) => moveObj(x, d.origs[n], dx, dy));
   } else {
-    if (!drag.moved) { if (Math.abs(dx) + Math.abs(dy) < 1) return; snap(); drag.moved = true; }
-    if (drag.mode === 'move') moveObj(o, orig, dx, dy);
-    else if (o.t === 'line') { o.x2 = orig.x2 + dx; o.y2 = orig.y2 + dy; }
+    if (!d.moved) { if (Math.abs(dx) + Math.abs(dy) < 1) return; snap(); d.moved = true; }
+    if (o.t === 'line') { o.x2 = orig.x2 + dx; o.y2 = orig.y2 + dy; }
     else if (o.t === 'text') { o.size = Math.max(4, Math.round((orig.size + dy * 0.5) * 2) / 2); $('#size').value = o.size; }
     else if (o.t === 'image') { o.w = Math.max(8, orig.w + dx); o.h = o.w * orig.h / orig.w; }
     else { o.w = Math.max(2, orig.w + dx); o.h = Math.max(2, orig.h + dy); }
   }
-  if (!dragRaf) dragRaf = requestAnimationFrame(() => { dragRaf = 0; if (drag) refreshObj(drag.i, drag.o); }); // at most one redraw per frame
+  if (!dragRaf) dragRaf = requestAnimationFrame(dragFrame);
 });
 function endPointer(cancelled) {
   if (pan) { pan = null; viewer.classList.remove('panning'); }
@@ -473,18 +517,37 @@ function endPointer(cancelled) {
   const f = pending; pending = null; if (f && !cancelled) setTimeout(f, 0);
 }
 addEventListener('pointerup', () => {
-  if (drag && drag.mode === 'new') {
-    const { i, o } = drag, p = S.pages[i];
+  const d = drag;
+  if (d && d.mode === 'new') {
+    const o = d.o, p = S.pages[d.i];
     const tiny = o.t === 'ink' ? o.pts.length < 6 : o.t === 'line' ? Math.hypot(o.x2 - o.x1, o.y2 - o.y1) < 3 : o.w < 3 || o.h < 3;
     if (tiny) { p.objs.splice(p.objs.indexOf(o), 1); S.undo.pop(); updateUI(); }
   }
+  if (d && d.mode === 'marq') { // select what the box touches (an image must be inside it, so a page background is not caught)
+    const x0 = Math.min(d.sx, d.x), x1 = Math.max(d.sx, d.x), y0 = Math.min(d.sy, d.y), y1 = Math.max(d.sy, d.y), p = S.pages[d.i], v = V[d.i];
+    if (x1 - x0 > 2 || y1 - y0 > 2) {
+      const touch = b => b && b.x < x1 && b.x + b.w > x0 && b.y < y1 && b.y + b.h > y0, inside = b => b.x >= x0 && b.x + b.w <= x1 && b.y >= y0 && b.y + b.h <= y1;
+      const items = p.objs.filter(o => !o.key && touch(itemBox(d.i, o)));
+      if (S.tool === 'edit' && v.hints) {
+        items.push(...v.hints.lines.filter(L => !isDone(p, doneKey('t', L)) && touch(lineBox(L))));
+        items.push(...v.hints.imgs.filter(B => !isDone(p, doneKey('i', B)) && inside(B)));
+      }
+      drag = null; drawObjs(d.i); setSel(d.i, [...new Set(d.base.concat(items))]);
+    }
+  }
+  // Edit tool: a click on text that was already selected opens it for typing
+  if (d && d.mode === 'move' && !d.moved && d.had && S.tool === 'edit' && S.sel && S.sel.items.length === 1 && (d.item.t === 'text' || isLine(d.item))) pending = () => openItem(d.i, d.item);
   endPointer(false);
 });
 addEventListener('pointercancel', () => endPointer(true));
 function editNote(i, o) { const txt = prompt('Note text:', o.text); if (txt != null && txt !== o.text) { snap(); o.text = txt; drawObjs(i); } }
 // a click anywhere outside the page area (toolbar, thumbnails) also finishes the open text editor; the viewer handler above does its own
 addEventListener('pointerdown', e => { if (!e.target.closest('#viewer')) commitEdit(); }, true);
-function deleteSel() { const o = selObj(); if (!o) return; snap(); const pi = S.sel.pi; S.pages[pi].objs.splice(S.sel.k, 1); S.sel = null; drawObjs(pi); }
+function deleteSel() { // objects are removed; PDF text and images are covered
+  const sel = S.sel; if (!sel) return; commitEdit(); snap(); const p = S.pages[sel.pi];
+  for (const it of sel.items) { if (!isObj(it)) coverHint(sel.pi, it); else { const k = p.objs.indexOf(it); if (k >= 0) p.objs.splice(k, 1); } }
+  S.sel = null; drawObjs(sel.pi); status(`Deleted ${sel.items.length} item(s). Ctrl+Z brings them back.`);
+}
 // selected page text -> highlight boxes
 function highlightSelection() {
   const s = getSelection(); if (!s || s.isCollapsed || !viewer.contains(s.anchorNode)) return false;
@@ -739,17 +802,18 @@ $('#rpSearch').oninput = e => { const q = e.target.value.toLowerCase(); $('#rpLi
 // ---------- clipboard for objects ----------
 let clip = null, lastNudge = 0;
 const isTyping = t => /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
-function pasteObj(src) {
-  const p = S.pages[S.cur]; if (!p || !src) return; commitEdit(); snap();
-  const o = cl(src); moveObj(o, src, 12, 12); delete o.key; delete o.editing; p.objs.push(o); clip = cl(o); // the next paste steps on again
-  if (S.tool !== 'select') setTool('select'); drawObjs(S.cur); select(S.cur, p.objs.length - 1);
+function pasteObjs(list) {
+  const p = S.pages[S.cur]; if (!p || !list || !list.length) return; commitEdit(); snap();
+  const out = list.map(src => { const o = cl(src); moveObj(o, src, 12, 12); delete o.key; delete o.editing; p.objs.push(o); return o; }); clip = out.map(cl); // the next paste steps on again
+  if (S.tool !== 'select' && S.tool !== 'edit') setTool('select'); drawObjs(S.cur); setSel(S.cur, out);
 }
-addEventListener('copy', e => { const o = selObj(); if (!o || isTyping(e.target) || !getSelection().isCollapsed) return; clip = cl(o); e.clipboardData.setData('text/plain', o.text || ''); e.preventDefault(); status('Copied'); });
-addEventListener('cut', e => { const o = selObj(); if (!o || isTyping(e.target) || !getSelection().isCollapsed) return; clip = cl(o); e.clipboardData.setData('text/plain', o.text || ''); e.preventDefault(); deleteSel(); });
+const copySel = e => { const os = selObjs(); if (!os.length || isTyping(e.target) || !getSelection().isCollapsed) return false; clip = os.map(cl); e.clipboardData.setData('text/plain', os.map(o => o.text || '').join('\n')); e.preventDefault(); return true; };
+addEventListener('copy', e => { if (copySel(e)) status('Copied'); });
+addEventListener('cut', e => { if (copySel(e)) deleteSel(); });
 addEventListener('paste', e => {
   if (isTyping(e.target) || !S.pages.length) return;
   const f = [...(e.clipboardData ? e.clipboardData.files : [])].find(f => /^image\//.test(f.type));
-  if (f) { e.preventDefault(); select(null); readImage(f, 0); } else if (clip) { e.preventDefault(); pasteObj(clip); }
+  if (f) { e.preventDefault(); setSel(null); readImage(f, 0); } else if (clip) { e.preventDefault(); pasteObjs(clip); }
 });
 
 // ---------- wiring ----------
@@ -794,16 +858,18 @@ addEventListener('keydown', e => {
   else if (mod && k === '0') { e.preventDefault(); fitWidth(); }
   else if (typing) return;
   else if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (mod && k === 'y') { e.preventDefault(); redo(); }
-  else if (mod && k === 'd') { e.preventDefault(); if (o) pasteObj(o); }
+  else if (mod && k === 'd') { e.preventDefault(); pasteObjs(selObjs()); }
+  else if (mod && k === 'a') { e.preventDefault(); selectAll(); }
   else if (mod || e.altKey) return;
-  else if ((k === 'delete' || k === 'backspace') && o) { e.preventDefault(); deleteSel(); }
-  else if (k === 'escape') { if (o) select(null); else if (S.tool !== 'select') setTool('select'); else if (S.group) openGroup(null); }
-  else if ((k === 'enter' || k === 'f2') && o && (o.t === 'text' || o.t === 'note')) { e.preventDefault(); openObj(S.sel.pi, o); }
-  else if (k.startsWith('arrow') && o) { // nudge; one undo step per burst
-    e.preventDefault(); const d = e.shiftKey ? 10 : 1, now = performance.now(); if (now - lastNudge > 800) snap(); lastNudge = now;
-    moveObj(o, cl(o), k === 'arrowleft' ? -d : k === 'arrowright' ? d : 0, k === 'arrowup' ? -d : k === 'arrowdown' ? d : 0); refreshObj(S.sel.pi, o);
+  else if ((k === 'delete' || k === 'backspace') && S.sel) { e.preventDefault(); deleteSel(); }
+  else if (k === 'escape') { if (S.sel) setSel(null); else if (S.tool !== 'select') setTool('select'); else if (S.group) openGroup(null); }
+  else if ((k === 'enter' || k === 'f2') && S.sel && S.sel.items.length === 1) { e.preventDefault(); openItem(S.sel.pi, S.sel.items[0]); }
+  else if (k.startsWith('arrow') && S.sel) { // nudge everything selected; one undo step per burst
+    e.preventDefault(); const n = e.shiftKey ? 10 : 1, now = performance.now(); if (now - lastNudge > 800) snap(); lastNudge = now;
+    const dx = k === 'arrowleft' ? -n : k === 'arrowright' ? n : 0, dy = k === 'arrowup' ? -n : k === 'arrowdown' ? n : 0;
+    materialize().catch(fail).then(() => { if (!S.sel) return; selObjs().forEach(x => moveObj(x, cl(x), dx, dy)); drawObjs(S.sel.pi); });
   }
-  else if ((k === ']' || k === '[') && o) { snap(); const a = S.pages[S.sel.pi].objs; a.splice(S.sel.k, 1); k === ']' ? a.push(o) : a.unshift(o); S.sel.k = a.indexOf(o); drawObjs(S.sel.pi); }
+  else if ((k === ']' || k === '[') && o) { snap(); const a = S.pages[S.sel.pi].objs; a.splice(a.indexOf(o), 1); k === ']' ? a.push(o) : a.unshift(o); drawObjs(S.sel.pi); }
   else if (k === 'pagedown') { e.preventDefault(); goPage(S.cur + 1); } else if (k === 'pageup') { e.preventDefault(); goPage(S.cur - 1); }
   else if (k === 'home') { e.preventDefault(); goPage(0); } else if (k === 'end') { e.preventDefault(); goPage(S.pages.length - 1); }
   else if (k === '?' || k === 'f1') { e.preventDefault(); $('#helpDlg').showModal(); }
@@ -818,5 +884,5 @@ addEventListener('drop', e => {
 });
 addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 setTool('select'); setView('home'); updateUI();
-window.PK = { S, openBytes, buildPdf, setTool, search }; // for the console and tests
+window.PK = { S, openBytes, buildPdf, setTool, search, setSel, selectAll, deleteSel }; // for the console and tests
 })();
