@@ -344,7 +344,10 @@ function updateUI() {
   touchComments();
   document.title = (S.dirty ? '* ' : '') + (S.pages.length ? S.name + ' - ' : '') + 'PaperKit';
 }
-function setCur(i) { if (i === S.cur) return; S.cur = i; updateUI(); const t = thumbs.children[i]; if (t) t.scrollIntoView({ block: 'nearest' }); }
+function setCur(i) {
+  if (i === S.cur) return; S.cur = i;
+  if (S.selPages.size <= 1) { S.selPages.clear(); S.selPages.add(i); } // the highlighted thumbnail follows the page in view; a selection of several pages is left alone
+  updateUI(); const t = thumbs.children[i]; if (t) t.scrollIntoView({ block: 'nearest' }); }
 let navTarget = null; // the page just jumped to: near the end of a file the view cannot scroll far enough for the scroll handler to pick it
 function goPage(i) { if (!V.length) return; i = clamp(i, 0, V.length - 1); navTarget = i; setTimeout(() => { navTarget = null; }, 200); viewer.scrollTop = V[i].wrap.offsetTop - 12; setCur(i); }
 let zoomTimer = 0;
