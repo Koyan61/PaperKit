@@ -46,6 +46,19 @@ and the tools pane on the right. Both side panes can be closed.
 - **Settings (Ctrl+K):** light, dark or same as Windows; zoom when a file opens; your name on comments; highlight colour; OCR language.
 - Standard keys: Ctrl+0 fit page, Ctrl+1 100%, Ctrl+2 fit width, F3 / Shift+F3 next and previous result, Ctrl+W close,
   Ctrl+Shift+N go to page, Ctrl+Shift+Plus / Minus rotate, F4 / Shift+F4 side panes, arrow keys nudge the selection.
+- **Language:** Turkish (default) or English, in Settings. The code's texts are English; `i18n.js` holds the Turkish ones.
+- **Several PDFs:** every opened file gets its own tab with its own undo history, selection, search and scroll position.
+  Ctrl+Tab switches, Ctrl+W closes the current one.
+- **Protected PDFs:** a PDF with a password or edit protection can be viewed and edited, but its pages cannot be copied as
+  they are. On saving, PaperKit asks and then writes each page as a picture with your changes and invisible, searchable text.
+- **Side panes:** drag the edge of the thumbnails or the tools pane to resize it (double-click = default width). Thumbnails
+  grow up to 300 px; the tools pane shows icons only when narrow and tiles when wide. Widths are remembered.
+- **Number boxes:** drag sideways on a box or its label to change the value (Shift = 10x), use the small arrows that appear
+  on hover, the wheel, or type. Style changes apply at once, also to selected PDF text.
+- **Esc:** in a search box it first clears the text, then leaves the box; in other boxes it first puts the old value back.
+- **Middle mouse button:** hold and drag to pan; a plain click starts auto-scroll (move away from the marker, click to stop).
+- **Text recognition (Enhance Scans):** for scanned pages and photos of text. A panel shows the progress and then what was
+  found, in which language, with green boxes over every recognised line.
 - **Resize:** a selected item has handles on its corners and sides. Text and pictures keep their shape; hold Shift to keep
   the shape of anything else. A line has a handle on each end. Ctrl+] and Ctrl+[ make text bigger and smaller, also while typing.
   In Edit, select PDF text without opening it by Shift+click (or press Esc after typing) to get its handles.
@@ -107,7 +120,7 @@ It runs with `isEvalSupported: false`, which closes the known font-script hole i
 
 ## Desktop program (Windows)
 
-`dist/PaperKit-Setup-0.5.4.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
+`dist/PaperKit-Setup-0.6.0.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
 desktop shortcut, uninstall from Windows settings). It adds PaperKit to the "Open with" list for PDF files.
 
 - Build it again with `npm install` and then `npm run dist`. `npm start` runs it from source. `npm run icon` redraws the icon.

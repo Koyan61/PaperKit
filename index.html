@@ -10,7 +10,7 @@
 <div id="tabs">
   <button id="tabHome" class="tab" data-i="home">Home</button>
   <button id="tabTools" class="tab" data-i="tools">Tools</button>
-  <button id="tabDoc" class="tab" data-i="blank" hidden><span></span><i id="tabClose" title="Close this document (Ctrl+W)">&times;</i></button>
+  <span id="doctabs"></span>
   <span class="sp"></span>
   <button id="theme" data-i="moon" title="Switch between light and dark mode"><span>Dark</span></button>
   <button id="settings" data-i="gear" title="Settings (Ctrl+K)">Settings</button>
@@ -115,12 +115,13 @@
   </div>
   <div class="grp" data-g="scan">
     <div class="rg" data-cap="Recognize text">
-      <button id="ocr" data-i="ocr" title="Recognise text on the selected pages. Needs internet to load the engine.">Run OCR</button>
+      <button id="ocr" data-i="ocr" title="Read the text on the selected pages (scans, photos). Needs internet to load the engine.">Recognize Text</button>
       <div class="pf"><select id="ocrLang" title="OCR language">
         <option value="eng+tur">English + Turkish</option><option value="eng">English</option><option value="tur">Turkish</option>
         <option value="deu">German</option><option value="fra">French</option><option value="spa">Spanish</option>
       </select><span>Language</span></div>
     </div>
+    <p class="rnote">For scanned pages and photos of text: reads the words in the picture, so you can<br>find them, copy them and change them with Edit. Works on the pages selected in the thumbnails.</p>
   </div>
   <div id="props" class="rg" data-cap="Style" data-m="none">
     <label class="pf" title="Colour of the next or the selected object"><input id="color" type="color" value="#e11d48"><span>Colour</span></label>
@@ -135,8 +136,10 @@
 <main>
   <div id="navstrip"><button id="navThumbs" data-i="pages" title="Page thumbnails (F4)"></button></div>
   <aside><h4>Page Thumbnails</h4><div id="thumbs" title="Click to select (Ctrl/Shift for several), drag to reorder, Delete removes, right-click for more"></div></aside>
+  <div class="rz" data-rz="nav" title="Drag to resize the thumbnails; double-click for the default width"></div>
   <div class="center"><section id="viewer" data-tool="select"></section></div>
   <button id="rpToggle" data-i="next" title="Show or hide the right pane (Shift+F4)"></button>
+  <div class="rz" data-rz="rp" title="Drag to resize this pane; double-click for the default width"></div>
   <div id="rp">
     <input id="rpSearch" type="search" placeholder="Search tools">
     <div id="rpList"></div>
@@ -165,6 +168,7 @@
 <dialog id="setDlg">
   <h3>Settings</h3>
   <div class="form">
+    <label>Language <select id="setLang"><option value="tr">Türkçe</option><option value="en">English</option></select></label>
     <label>Appearance <select id="setTheme"><option value="system">Same as Windows</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
     <label>Zoom when a file opens <select id="setZoom"><option value="last">Keep the last zoom</option><option value="fitw">Fit width</option><option value="fitp">Fit page</option><option value="100">100%</option></select></label>
     <label>Name on comments <input id="setAuthor" type="text" placeholder="Shown on your sticky notes"></label>
@@ -192,6 +196,8 @@
       <tr><td><kbd>Delete</kbd> in the thumbnails</td><td>Delete the selected pages</td></tr>
       <tr><td><kbd>F4</kbd> / <kbd>Shift</kbd>+<kbd>F4</kbd></td><td>Thumbnails / right pane</td></tr>
       <tr><td>Middle mouse drag</td><td>Pan</td></tr>
+      <tr><td>Middle mouse click</td><td>Auto-scroll: move the mouse to scroll, click to stop</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Next tab / previous tab</td></tr>
       <tr><th colspan="2">Objects</th></tr>
       <tr><td>Right-click</td><td>Menu for the object, the page or a thumbnail</td></tr>
       <tr><td><kbd>Enter</kbd> or <kbd>F2</kbd>, double-click</td><td>Edit the selected text, open a note</td></tr>
@@ -232,6 +238,7 @@
 <script src="lib/pdf-lib.min.js"></script>
 <script src="lib/fontkit.umd.min.js"></script>
 <script src="lib/fonts.js"></script>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

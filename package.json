@@ -1,6 +1,6 @@
 {
   "name": "paperkit",
-  "version": "0.5.4",
+  "version": "0.6.0",
   "description": "Local PDF viewer and editor",
   "author": "BAKKAL",
   "private": true,
@@ -20,6 +20,7 @@
       "index.html",
       "app.css",
       "app.js",
+      "i18n.js",
       "lib/**",
       "desktop/**",
       "build/icon.ico"

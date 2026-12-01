@@ -30,8 +30,10 @@ label { display: inline-flex; align-items: center; gap: 5px; color: var(--mut); 
 .tab { height: 31px; padding: 0 14px; border-radius: 5px 5px 0 0; border-bottom: 0; color: var(--mut); max-width: 300px; }
 .tab span { overflow: hidden; text-overflow: ellipsis; }
 .tab.on { background: var(--bar); border-color: var(--line); color: var(--ink); font-weight: 600; margin-bottom: -1px; height: 32px; }
-#tabClose { font-style: normal; font-size: 16px; line-height: 1; padding: 1px 5px; border-radius: 3px; margin-right: -6px; }
-#tabClose:hover { background: var(--hov); }
+#doctabs { display: flex; align-items: flex-end; gap: 2px; min-width: 0; overflow: hidden; }
+#doctabs .tab { max-width: 230px; min-width: 60px; flex-shrink: 1; }
+.tab i { font-style: normal; font-size: 16px; line-height: 1; padding: 1px 5px; border-radius: 3px; margin-right: -6px; }
+.tab i:hover { background: var(--hov); }
 #tabs > button:not(.tab) { align-self: center; color: var(--mut); }
 
 /* main toolbar: icon above its label, in named groups */
@@ -73,12 +75,12 @@ body:not([data-view=doc]) #bar1, body:not([data-view=doc]) #bar2 { display: none
 main { flex: 1; display: flex; min-height: 0; position: relative; }
 #navstrip { width: 38px; padding-top: 6px; display: flex; flex-direction: column; align-items: center; background: var(--bar); border-right: 1px solid var(--line); flex: none; }
 body.nav-open #navThumbs { background: var(--acc2); color: var(--acc-ink); }
-aside { width: 168px; display: none; flex-direction: column; background: var(--bar2); border-right: 1px solid var(--line); flex: none; }
+aside { width: var(--navw, 168px); display: none; flex-direction: column; background: var(--bar2); border-right: 1px solid var(--line); flex: none; }
 body.nav-open aside { display: flex; }
 aside h4 { margin: 0; padding: 8px 10px; font-size: 12px; font-weight: 600; border-bottom: 1px solid var(--line); }
 #thumbs { flex: 1; overflow-y: auto; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .thumb { padding: 4px; border: 2px solid transparent; border-radius: 4px; text-align: center; color: var(--mut); cursor: pointer; font-size: 12px; }
-.thumb canvas { display: block; width: 110px; background: #fff; box-shadow: 0 0 0 1px #8a8a8a; margin-bottom: 3px; }
+.thumb canvas { display: block; width: clamp(64px, calc(var(--navw, 168px) - 58px), 300px); background: #fff; box-shadow: 0 0 0 1px #8a8a8a; margin-bottom: 3px; }
 .thumb.cur { border-color: var(--field-line); }
 .thumb.sel { border-color: var(--acc); background: var(--acc2); color: var(--acc-ink); }
 .thumb.over { box-shadow: 0 -3px 0 var(--acc); }
@@ -86,7 +88,7 @@ aside h4 { margin: 0; padding: 8px 10px; font-size: 12px; font-weight: 600; bord
 #rpToggle { width: 14px; min-width: 14px; height: auto; padding: 0; border-radius: 0; background: var(--bar); border-left: 1px solid var(--line); flex: none; }
 #rpToggle svg { width: 12px; height: 12px; }
 body.rp-closed #rpToggle svg { transform: scaleX(-1); }
-#rp { width: 240px; display: flex; flex-direction: column; background: var(--bar); border-left: 1px solid var(--line); flex: none; min-height: 0; }
+#rp { width: var(--rpw, 240px); container: rp / inline-size; display: flex; flex-direction: column; background: var(--bar); border-left: 1px solid var(--line); flex: none; min-height: 0; }
 body.rp-closed #rp { display: none; }
 #rp .sbox { margin: 10px; flex: none; display: flex; }
 #rpSearch { height: 28px; flex: 1; min-width: 0; }
@@ -237,3 +239,52 @@ input[type=color] { cursor: pointer; border-radius: 6px; }
 #viewer[data-tool=draw] .ov { cursor: var(--cur-draw), crosshair; }
 #viewer[data-tool=highlight] .ov { cursor: var(--cur-highlight), crosshair; }
 #viewer[data-tool=note] .ov { cursor: var(--cur-note), crosshair; }
+/* number boxes whose value changes by dragging sideways */
+.scrub, .scrub input, .scrub span { cursor: ew-resize; }
+body.scrubbing, body.scrubbing * { cursor: ew-resize !important; user-select: none; }
+/* Find: the result arrows show only when something was found; the box is longer while there is nothing to step through */
+.tg.find:not(.has) #findPrev, .tg.find:not(.has) #find, #qinfo:empty { display: none; }
+.tg.find:not(.has) #q { width: 260px; }
+/* number boxes: no browser spin buttons; small arrows lie over the right edge on hover and take no room */
+input[type=number] { appearance: textfield; -moz-appearance: textfield; text-align: center; padding: 0 4px; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.num { position: relative; display: inline-flex; }
+:is(#bar1, #bar2, body) .num button { position: absolute; right: 1px; width: 15px; min-width: 0; height: calc(50% - 1px); padding: 0; border: 0; border-radius: 3px; flex-direction: row; background: var(--field); color: var(--mut); opacity: 0; transition: opacity .12s; }
+.num .up { top: 1px; }
+.num .dn { bottom: 1px; }
+.num:hover button, .num:focus-within button { opacity: 1; }
+:is(#bar1, #bar2, body) .num button:hover { background: var(--acc2); color: var(--acc-ink); }
+:is(#bar1, #bar2, body) .num button svg { width: 11px; height: 11px; stroke-width: 2.6; }
+/* pane edges that can be dragged */
+.rz { width: 6px; margin: 0 -3px; flex: none; position: relative; z-index: 6; cursor: col-resize; }
+.rz:hover, .rz.on { background: var(--acc); }
+body:not(.nav-open) .rz[data-rz=nav], body.rp-closed .rz[data-rz=rp] { display: none; }
+#rpList button span { overflow: hidden; text-overflow: ellipsis; }
+/* the tools pane by its width: icons only when narrow, tiles when wide */
+@container rp (max-width: 130px) {
+  #rp .sbox { display: none; }
+  #rpList { padding-top: 8px; }
+  #rpList button { justify-content: center; padding: 0; height: 44px; }
+  #rpList button span { display: none; }
+  #rpList button i { width: 30px; height: 30px; border-radius: 6px; }
+  #rpList button i svg { width: 18px; height: 18px; }
+}
+@container rp (min-width: 340px) {
+  #rpList { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 0 10px 10px; align-content: start; }
+  #rpList button { flex-direction: column; justify-content: center; gap: 9px; height: 96px; padding: 6px; border-radius: 8px; white-space: normal; text-align: center; }
+  #rpList button.on { box-shadow: inset 0 0 0 2px var(--acc); }
+  #rpList button i { width: 42px; height: 42px; border-radius: 9px; }
+  #rpList button i svg { width: 24px; height: 24px; }
+}
+/* message panel and what text recognition found */
+#toast { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 8px; max-width: min(860px, 92vw); padding: 10px 10px 10px 16px; background: var(--pop); color: var(--ink); border: 1px solid var(--line); border-left: 4px solid #2f9e44; border-radius: 8px; box-shadow: 0 8px 26px var(--shadow); }
+#toast > span { flex: 1; line-height: 1.4; }
+#toast button { border-color: var(--field-line); flex: none; }
+#toast button.x { border: 0; min-width: 26px; padding: 0 3px; }
+.ocrbox { fill: #2f9e4422; stroke: #2f9e44; stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
+.rnote { margin: 0 6px; align-self: center; font-size: 12px; line-height: 1.35; color: var(--mut); }
+/* auto-scroll marker (middle click) */
+#automark { position: fixed; z-index: 95; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--pop); border: 1.5px solid var(--ink); box-shadow: 0 2px 8px var(--shadow); pointer-events: none; }
+#automark::before { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: var(--ink); }
+#automark::after { content: ''; position: absolute; inset: 3px; border: 5px solid transparent; border-top-color: var(--ink); border-bottom-color: var(--ink); height: 0; width: 0; margin: auto; padding: 4px 0; box-sizing: content-box; }
+body.autoscroll, body.autoscroll * { cursor: all-scroll !important; }

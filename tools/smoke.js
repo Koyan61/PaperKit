@@ -1,6 +1,7 @@
 // Build check run inside the desktop program's page (see smokeTest in desktop/main.js). Returns a result object.
 (async () => {
   const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), S = PK.S, R = {};
+  R.turkishByDefault = PK.CFG.lang === 'tr' && document.querySelector('#open2').textContent.trim(); PK.setLang('en'); // the checks below read English status texts
   R.desktop = !!window.desktop; R.origin = location.origin; R.promptReplaced = !!$('#askDlg');
   R.ocrLanguages = [...$('#ocrLang').options].map(o => o.value);
   // a "scanned" page: text as a picture
@@ -11,7 +12,7 @@
   await PK.openBytes(await d.save(), 'scan.pdf'); R.opened = S.pages.length === 1;
   R.realWorker = !window.pdfjsWorker; // PDF parsing off the main thread
   $('#ocr').click();
-  for (let k = 0; k < 100; k++) { await wait(1000); if (/found|Error/.test($('#status').textContent)) break; }
+  for (let k = 0; k < 100; k++) { await wait(1000); if (/Text recognition: [0-9]|found nothing|Error/.test($('#status').textContent)) break; }
   R.ocrStatus = $('#status').textContent; R.ocrText = S.pages[0].ocr.map(l => l.text);
   S.pages[0].objs.push({ t: 'text', x: 40, y: 250, size: 18, color: '#c2255c', font: 'sans', text: 'Eklenen yazı: ğüşiöç' });
   // fonts of this computer: list them, write text in Arial Bold, and match a PDF's own Times Bold when editing
