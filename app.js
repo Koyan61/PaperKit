@@ -157,7 +157,7 @@ const inv = m => { const d = m[0] * m[3] - m[1] * m[2]; return [m[3] / d, -m[1] 
 const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 
 // ---------- undo ----------
-const cl = o => ({ ...o, pts: o.pts ? o.pts.slice() : undefined });
+const cl = o => { const c = { ...o, pts: o.pts ? o.pts.slice() : undefined }; delete c.editing; delete c.fromLine; return c; };
 const clonePage = p => ({ ...p, objs: p.objs.map(cl) });
 const snapshot = () => ({ pages: S.pages.map(clonePage), forms: S.sources.map(s => ({ ...s.form })) });
 function snap() { S.undo.push(snapshot()); if (S.undo.length > 60) S.undo.shift(); S.redo = []; S.dirty = true; updateUI(); }
@@ -507,8 +507,29 @@ function drawSel(i) {
   const v = V[i]; if (!v || !S.pages[i]) return; const g = v.svg; g.querySelectorAll('.selbox, .handle').forEach(e => e.remove());
   if (!S.sel || S.sel.pi !== i) return;
   for (const it of S.sel.items) { const b = it.editing ? null : itemBox(i, it); if (b) g.append(sv('rect', { x: b.x - 2, y: b.y - 2, width: b.w + 4, height: b.h + 4, class: 'selbox' })); }
-  const o = selObj(), b = o && !o.editing && o.t !== 'ink' && o.t !== 'note' && o.t !== 'path' ? itemBox(i, o) : null; // one object: resize handle
-  if (b) g.append(sv('circle', { cx: o.t === 'line' ? o.x2 : b.x + b.w + 2, cy: o.t === 'line' ? o.y2 : b.y + b.h + 2, r: 4 / S.zoom + 1.5, class: 'handle' }));
+  // one item: resize handles. Corners on everything, sides too where stretching makes sense, the two ends for a line.
+  const it = S.sel.items.length === 1 ? S.sel.items[0] : null; if (!it || it.editing || it.t === 'note') return;
+  const hs = 8 / S.zoom, add = (x, y, name) => g.append(sv('rect', { x: x - hs / 2, y: y - hs / 2, width: hs, height: hs, rx: hs / 5, class: 'handle', 'data-h': name }));
+  if (it.t === 'line') { add(it.x1, it.y1, 'p1'); add(it.x2, it.y2, 'p2'); return; }
+  const b = itemBox(i, it); if (!b) return;
+  const x0 = b.x - 2, y0 = b.y - 2, x1 = b.x + b.w + 2, y1 = b.y + b.h + 2, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
+  for (const [x, y, n] of [[x0, y0, 'nw'], [x1, y0, 'ne'], [x1, y1, 'se'], [x0, y1, 'sw']]) add(x, y, n);
+  if (it.t !== 'text' && !isLine(it)) for (const [x, y, n] of [[xm, y0, 'n'], [x1, ym, 'e'], [xm, y1, 's'], [x0, ym, 'w']]) add(x, y, n); // text only scales
+}
+// resize: every point of the object goes from x to ax + (x - ax) * kx (same for y); (ax, ay) is the corner or side that stays put
+function scaleObj(o, g, kx, ky, ax, ay) {
+  const X = x => ax + (x - ax) * kx, Y = y => ay + (y - ay) * ky;
+  if (o.t === 'line') { o.x1 = X(g.x1); o.y1 = Y(g.y1); o.x2 = X(g.x2); o.y2 = Y(g.y2); }
+  else if (o.t === 'ink') o.pts = g.pts.map((v, n) => n % 2 ? Y(v) : X(v));
+  else if (o.t === 'text') { o.size = Math.max(3, Math.round(g.size * kx * 10) / 10); o.x = X(g.x); o.y = Y(g.y); }
+  else if (o.t === 'path') { let n = 0; o.d = g.d.replace(/-?\d+(\.\d+)?/g, m => (n++ % 2 ? Y(+m + g.y) : X(+m + g.x)).toFixed(2)); o.bx = X(g.x + g.bx); o.by = Y(g.y + g.by); o.x = 0; o.y = 0; } // the outline itself is rewritten
+  else { o.x = X(g.x); o.y = Y(g.y); o.w = g.w * kx; o.h = g.h * ky; }
+}
+// text size by keyboard, also while typing in the text
+let lastBump = 0;
+function bumpSize(d) {
+  const o = selObj(); if (!o || o.t !== 'text') return; const now = performance.now(); if (now - lastBump > 800) snap(); lastBump = now;
+  o.size = clamp(Math.round(o.size) + d, 3, 400); $('#size').value = S.size = o.size; if (activeRestyle) activeRestyle(); else drawObjs(S.sel.pi);
 }
 // redraw one object only (dragging, nudging): no page redraw, and an image is moved instead of decoded again
 function refreshObj(i, o) {
@@ -563,7 +584,7 @@ function toPt(e, i) {
   const dx = (e.clientX - r.left - r.width / 2) / S.zoom, dy = (e.clientY - r.top - r.height / 2) / S.zoom;
   return { x: dx * Math.cos(a) - dy * Math.sin(a) + p.w / 2, y: dx * Math.sin(a) + dy * Math.cos(a) + p.h / 2 };
 }
-let activeEdit = null; // finishes the open text editor
+let activeEdit = null, activeRestyle = null; // finishes / restyles the open text editor
 const commitEdit = () => { if (activeEdit) activeEdit(false); };
 const measure = document.createElement('canvas').getContext('2d');
 function caretAt(o, pt) { // index in o.text under a page point
@@ -583,7 +604,7 @@ function editText(i, k, at) {
   fit(); ta.oninput = fit;
   let fin = false;
   const done = cancel => {
-    if (fin) return; fin = true; activeEdit = null; const val = ta.value, F = o.fromLine; ta.remove(); delete o.editing; delete o.fromLine;
+    if (fin) return; fin = true; activeEdit = null; activeRestyle = null; const val = ta.value, F = o.fromLine; ta.remove(); delete o.editing; delete o.fromLine;
     if (F && (cancel || val === orig)) { // PDF text that was opened but not changed goes back to being untouched PDF text
       p.objs = p.objs.filter(x => x !== o && x.key !== doneKey('t', F.L)); S.undo.pop(); S.dirty = F.dirty;
       S.sel = S.tool === 'edit' ? { pi: i, items: [F.L] } : null; drawObjs(i); updateUI(); return;
@@ -592,6 +613,7 @@ function editText(i, k, at) {
     if (!o.text.trim()) { const kk = p.objs.indexOf(o); if (kk >= 0) p.objs.splice(kk, 1); S.sel = null; }
     drawObjs(i); updateUI();
   };
+  activeRestyle = () => { Object.assign(ta.style, { top: (o.y - o.size * 0.95) * z - 4 + 'px', fontSize: o.size * z + 'px', fontFamily: fontCss(o.font), color: o.color }); fit(); };
   activeEdit = done; // closed by a click outside it (see the pointerdown handlers), Esc or Ctrl+Enter, not by blur: blur also fires while the box is still opening
   ta.onkeydown = e => { if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); done(false); } }; // the object stays selected: Delete then removes it
   const place = () => {
@@ -662,7 +684,13 @@ viewer.addEventListener('pointerdown', e => {
   // A box opened while the button is still down loses the focus again on release.
   if (picking) {
     const item = hit && p.objs.includes(hit) ? hit : hint, one = selObj();
-    if (hd && one) { e.preventDefault(); drag = { i, o: one, mode: 'size', sx: pt.x, sy: pt.y, orig: cl(one), moved: false }; return; }
+    if (hd && S.sel && S.sel.pi === i && S.sel.items.length === 1) {
+      e.preventDefault(); const hn = hd.dataset.h;
+      const begin = moved => { const o = selObj(); if (o) drag = { i, o, mode: 'size', hd: hn, sx: pt.x, sy: pt.y, orig: cl(o), box: itemBox(i, o), moved }; else drag = null; };
+      if (one) begin(false);
+      else { snap(); drag = { i, mode: 'wait' }; materialize().catch(fail).then(() => { if (drag && drag.mode === 'wait') begin(true); }); } // an image is cut out of the page first
+      return;
+    }
     if (!item) {
       lastDown = null;
       if (onText) { if (S.sel) setSel(null); return; } // page text: the browser selects it
@@ -697,7 +725,7 @@ function dragFrame() { // at most one redraw per frame
 }
 addEventListener('pointermove', e => {
   if (pan) { viewer.scrollLeft = pan.l - (e.clientX - pan.x); viewer.scrollTop = pan.t - (e.clientY - pan.y); return; }
-  if (!drag) return;
+  if (!drag || drag.mode === 'wait') return;
   const d = drag, { i, o, orig, sx, sy } = d, pt = toPt(e, i); let dx = pt.x - sx, dy = pt.y - sy;
   if (d.mode === 'marq') { d.x = pt.x; d.y = pt.y; }
   else if (d.mode === 'new') {
@@ -721,12 +749,20 @@ addEventListener('pointermove', e => {
       else { if (!sel.items.every(isObj)) { sel.items = sel.items.map(it => isObj(it) ? it : isLine(it) ? makeLine(pi, it) : makePath(pi, it)); drawObjs(pi); } ready(); return; }
     }
     if (d.origs) d.objs.forEach((x, n) => moveObj(x, d.origs[n], dx, dy));
-  } else {
+  } else { // resize by a handle
     if (!d.moved) { if (Math.abs(dx) + Math.abs(dy) < 1) return; snap(); d.moved = true; }
-    if (o.t === 'line') { o.x2 = orig.x2 + dx; o.y2 = orig.y2 + dy; }
-    else if (o.t === 'text') { o.size = Math.max(4, Math.round((orig.size + dy * 0.5) * 2) / 2); $('#size').value = o.size; }
-    else if (o.t === 'image') { o.w = Math.max(8, orig.w + dx); o.h = o.w * orig.h / orig.w; }
-    else { o.w = Math.max(2, orig.w + dx); o.h = Math.max(2, orig.h + dy); }
+    const hn = d.hd, b = d.box;
+    if (hn === 'p1') { o.x1 = orig.x1 + dx; o.y1 = orig.y1 + dy; } else if (hn === 'p2') { o.x2 = orig.x2 + dx; o.y2 = orig.y2 + dy; }
+    else if (b) {
+      let x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h;
+      if (hn.includes('w')) x0 = Math.min(x0 + dx, x1 - 3); if (hn.includes('e')) x1 = Math.max(x1 + dx, x0 + 3);
+      if (hn.includes('n')) y0 = Math.min(y0 + dy, y1 - 3); if (hn.includes('s')) y1 = Math.max(y1 + dy, y0 + 3);
+      let kx = b.w > 0.5 ? (x1 - x0) / b.w : 1, ky = b.h > 0.5 ? (y1 - y0) / b.h : 1;
+      // text always keeps its shape; so do pictures by a corner, and anything with Shift held
+      if (orig.t === 'text' || (hn.length === 2 && (orig.t === 'image' || e.shiftKey))) kx = ky = hn.length === 2 ? Math.max(0.05, ((x1 - x0) * b.w + (y1 - y0) * b.h) / (b.w * b.w + b.h * b.h)) : (hn === 'n' || hn === 's' ? ky : kx); // corner: pointer projected on the diagonal
+      const ax = hn.includes('w') ? b.x + b.w : hn.includes('e') ? b.x : b.x + b.w / 2, ay = hn.includes('n') ? b.y + b.h : hn.includes('s') ? b.y : b.y + b.h / 2;
+      scaleObj(o, orig, kx, ky, ax, ay); if (o.t === 'text') $('#size').value = S.size = o.size;
+    }
   }
   if (!dragRaf) dragRaf = requestAnimationFrame(dragFrame);
 });
@@ -1220,6 +1256,7 @@ addEventListener('keydown', e => {
   else if (mod && k === '0') go(fitPage); else if (mod && k === '1') go(() => setZoom(1)); else if (mod && k === '2') go(fitWidth);
   else if (k === 'f4') go(() => document.body.classList.toggle(sh ? 'rp-closed' : 'nav-open'));
   else if (k === 'f1') go(() => $('#helpDlg').showModal());
+  else if (mod && o && o.t === 'text' && (k === ']' || k === '[' || (sh && /^[<>.,]$/.test(k)))) go(() => bumpSize(k === ']' || k === '>' || k === '.' ? 1 : -1));
   else if (typing) return;
   else if (mod && k === 'z') go(() => sh ? redo() : undo()); else if (mod && k === 'y') go(redo);
   else if (mod && k === 'd') go(() => pasteObjs(selObjs()));

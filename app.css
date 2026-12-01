@@ -160,6 +160,12 @@ body.drop #viewer { outline: 3px dashed var(--acc); outline-offset: -8px; }
 #viewer[data-tool=edit] .hint.path { cursor: move; }
 .selbox { fill: none; stroke: #1473e6; stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; pointer-events: none; }
 .handle { fill: #fff; stroke: #1473e6; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+#viewer .handle[data-h=nw], #viewer .handle[data-h=se] { cursor: nwse-resize; }
+#viewer .handle[data-h=ne], #viewer .handle[data-h=sw] { cursor: nesw-resize; }
+#viewer .handle[data-h=n], #viewer .handle[data-h=s] { cursor: ns-resize; }
+#viewer .handle[data-h=e], #viewer .handle[data-h=w] { cursor: ew-resize; }
+#viewer .handle[data-h=p1], #viewer .handle[data-h=p2] { cursor: crosshair; }
+.handle:hover { fill: #1473e6; }
 .hit { fill: #ffd43b; opacity: .45; pointer-events: none; }
 .hit.cur { fill: #ff922b; opacity: .6; }
 .ov text { white-space: pre; user-select: none; }

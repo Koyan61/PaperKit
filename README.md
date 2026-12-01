@@ -46,6 +46,9 @@ and the tools pane on the right. Both side panes can be closed.
 - **Settings (Ctrl+K):** light, dark or same as Windows; zoom when a file opens; your name on comments; highlight colour; OCR language.
 - Standard keys: Ctrl+0 fit page, Ctrl+1 100%, Ctrl+2 fit width, F3 / Shift+F3 next and previous result, Ctrl+W close,
   Ctrl+Shift+N go to page, Ctrl+Shift+Plus / Minus rotate, F4 / Shift+F4 side panes, arrow keys nudge the selection.
+- **Resize:** a selected item has handles on its corners and sides. Text and pictures keep their shape; hold Shift to keep
+  the shape of anything else. A line has a handle on each end. Ctrl+] and Ctrl+[ make text bigger and smaller, also while typing.
+  In Edit, select PDF text without opening it by Shift+click (or press Esc after typing) to get its handles.
 - **Drawings:** in Edit, the PDF's own lines, boxes and shapes can be selected (click, or drag a box around them),
   moved and deleted like text and images.
 - **Fonts:** besides the three built-in fonts, the Font box lists the fonts installed on this computer (desktop program,
@@ -101,7 +104,7 @@ It runs with `isEvalSupported: false`, which closes the known font-script hole i
 
 ## Desktop program (Windows)
 
-`dist/PaperKit-Setup-0.5.1.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
+`dist/PaperKit-Setup-0.5.2.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
 desktop shortcut, uninstall from Windows settings). It adds PaperKit to the "Open with" list for PDF files.
 
 - Build it again with `npm install` and then `npm run dist`. `npm start` runs it from source. `npm run icon` redraws the icon.
