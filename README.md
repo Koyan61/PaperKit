@@ -40,7 +40,7 @@ and the tools pane on the right. Both side panes can be closed.
 - **Right-click** an object, the page or a page thumbnail for its menu (edit, cut, copy, paste, duplicate, delete, order,
   add text or a note here, zoom, rotate, insert, extract).
 - **Comments:** Sticky Note (N) places a note and opens its pop-up. Click a note to read or change it, drag it to move it.
-  While Comment is open, the right pane lists every comment by page; click one to jump to it.
+  The Comments button on the Comment tool bar opens a list of every comment by page; click one to jump to it.
   Sticky notes already in a PDF are loaded as notes and can be changed or deleted.
 - **Pages:** select thumbnails (Ctrl/Shift for several) and press Delete, or drag them to reorder.
 - **Settings (Ctrl+K):** light, dark or same as Windows; zoom when a file opens; your name on comments; highlight colour; OCR language.
@@ -120,7 +120,7 @@ It runs with `isEvalSupported: false`, which closes the known font-script hole i
 
 ## Desktop program (Windows)
 
-`dist/PaperKit-Setup-0.6.2.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
+`dist/PaperKit-Setup-0.6.3.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
 desktop shortcut, uninstall from Windows settings). It adds PaperKit to the "Open with" list for PDF files.
 
 - Build it again with `npm install` and then `npm run dist`. `npm start` runs it from source. `npm run icon` redraws the icon.

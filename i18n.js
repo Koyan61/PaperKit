@@ -55,6 +55,7 @@ const exact = {
   'Drag to resize this pane; double-click for the default width': 'Bu bölmeyi boyutlandırmak için sürükleyin; varsayılan genişlik için çift tıklayın',
   'Welcome to PaperKit': 'PaperKit\'e Hoş Geldiniz', 'Open File': 'Dosya Aç', 'or drop a PDF file anywhere in this window': 'veya bir PDF dosyasını bu pencereye bırakın', 'Ready': 'Hazır',
   'No comment matches.': 'Eşleşen yorum yok.', 'No comments yet. Pick a tool above and click or drag on the page.': 'Henüz yorum yok. Yukarıdan bir araç seçip sayfaya tıklayın veya sürükleyin.',
+  'Comments': 'Yorumlar', 'List of all comments in this document': 'Bu belgedeki tüm yorumların listesi',
   'Empty note': 'Boş not', 'Sticky note': 'Yapışkan not', 'Drawing': 'Çizim', 'Delete this comment': 'Bu yorumu sil', 'Delete this note': 'Bu notu sil', 'Close (Esc)': 'Kapat (Esc)', 'Type your comment': 'Yorumunuzu yazın',
   // dialogs
   'Draw your signature': 'İmzanızı çizin', 'Use an image': 'Resim kullan', 'Cancel': 'İptal', 'Place': 'Yerleştir', 'OK': 'Tamam', 'Done': 'Bitti',

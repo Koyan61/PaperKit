@@ -28,7 +28,7 @@ const ICONS = {
   insert: P('M6 3h8l5 5v13H6z M14 3v5h5 M12 11v6 M9 14h6'), blank: P('M6 3h8l5 5v13H6z M14 3v5h5'),
   rotl: P('M4 5v5h5 M4.5 10A8 8 0 1 1 6 17'), rotr: P('M20 5v5h-5 M19.5 10A8 8 0 1 0 18 17'),
   trash: P('M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6'), extract: P('M6 3h8l5 5v13H6z M9 14h6 M13 11l3 3-3 3'),
-  png: P('M12 3v11 M8 10l4 4 4-4 M4 18v3h16v-3'), up2: P('M7 14l5-5 5 5'), dn2: P('M7 10l5 5 5-5'), up: P('M12 19V5 M6 11l6-6 6 6'), down: P('M12 5v14 M6 13l6 6 6-6'),
+  png: P('M12 3v11 M8 10l4 4 4-4 M4 18v3h16v-3'), up2: P('M7 14l5-5 5 5'), list: P('M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01'), dn2: P('M7 10l5 5 5-5'), up: P('M12 19V5 M6 11l6-6 6 6'), down: P('M12 5v14 M6 13l6 6 6-6'),
   home: P('M3 11l9-8 9 8 M5 10v10h5v-6h4v6h5V10'), tools: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
   help: '<circle cx="12" cy="12" r="9"/>' + P('M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7 M12 17v.2'),
   hand: P('M8 13V6a1.5 1.5 0 0 1 3 0v5 M11 11V4.5a1.5 1.5 0 0 1 3 0V11 M14 11V6.5a1.5 1.5 0 0 1 3 0V15c0 3.5-2.5 6-6 6-3 0-4.5-1.5-6-4l-2-3.5a1.4 1.4 0 0 1 2.4-1.4L8 14'),
@@ -1175,21 +1175,27 @@ function openGroup(g, keepTool) {
   const G = GROUPS.find(x => x.g === g); S.group = G ? g : ''; document.body.dataset.g = S.group; $('#bar2').hidden = !G; $('#gname').textContent = G ? G.name : ''; if (G) { $('#gicon').style.background = G.color; $('#gicon').innerHTML = icon(G.icon); }
   document.querySelectorAll('[data-open]').forEach(b => b.classList.toggle('on', b.dataset.open === S.group));
   if (g === 'organize') document.body.classList.add('nav-open');
-  if (S.group === 'comment') { document.body.classList.remove('rp-closed'); if (CFG.rpw < 200) setPane('rp', 240); } // the comment list needs room
-  $('#rpSearch').value = ''; $('#rpSearch').placeholder = S.group === 'comment' ? 'Search comments' : 'Search tools'; $('#rpList').querySelectorAll('button').forEach(b => b.hidden = false); renderComments();
+  if (S.group !== 'comment') toggleComments(false); renderComments();
   if (G) setView('doc');
   if (!keepTool) setTool(G && G.tool ? G.tool : 'select');
 }
 $('#rpList').innerHTML = $('#tcGrid').innerHTML = GROUPS.map(G => `<button data-open="${G.g}" title="${G.name}"><i style="background:${G.color}"><svg viewBox="0 0 24 24">${ICONS[G.icon]}</svg></i><span>${G.name}</span></button>`).join('');
 document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openGroup(b.closest('#rp') && b.dataset.open === S.group ? null : b.dataset.open); }); // in the right pane, a second click on the open tool closes its bar
-$('#rpSearch').oninput = e => { if (S.group === 'comment') return renderComments(); const q = e.target.value.toLowerCase(); $('#rpList').querySelectorAll('button').forEach(b => b.hidden = !b.textContent.toLowerCase().includes(q)); };
+$('#rpSearch').oninput = e => { const q = e.target.value.toLowerCase(); $('#rpList').querySelectorAll('button').forEach(b => b.hidden = !b.textContent.toLowerCase().includes(q)); };
 // everything the Comment tools make, page by page; click an entry to go to it
 const isComment = o => !o.key && !o.pdf && o.t !== 'image' && o.t !== 'path' && !(o.t === 'rect' && !o.blend && o.stroke === 'none');
 const cmKind = o => o.t === 'note' ? ['note', 'Sticky note'] : o.t === 'text' ? ['text', 'Text'] : o.blend ? ['highlight', 'Highlight'] : o.t === 'ink' ? ['draw', 'Drawing'] : o.t === 'line' ? (o.arrow ? ['arrow', 'Arrow'] : ['line', 'Line']) : o.t === 'ellipse' ? ['ellipse', 'Ellipse'] : ['rect', 'Box'];
+// the comment list is a drop-down under the Comments button of the Comment tool bar; it closes on a click elsewhere or Esc
+function toggleComments(show) {
+  const p = $('#cmPane'); show = show == null ? p.hidden : show; if (show === !p.hidden) return; p.hidden = !show; $('#cmBtn').classList.toggle('on', show);
+  if (show) { const r = $('#cmBtn').getBoundingClientRect(); p.style.left = clamp(r.left, 6, innerWidth - 346) + 'px'; p.style.top = r.bottom + 6 + 'px'; renderComments(); }
+}
+addEventListener('pointerdown', e => { if (!$('#cmPane').hidden && !e.target.closest('#cmPane, #cmBtn')) toggleComments(false); }, true);
 let cmTimer = 0;
 function touchComments() { clearTimeout(cmTimer); cmTimer = setTimeout(renderComments, 120); }
 function renderComments() {
-  if (S.group !== 'comment') return; const list = $('#cmList'), q = $('#rpSearch').value.toLowerCase(); list.replaceChildren(); let n = 0;
+  const total = S.pages.reduce((a, p) => a + p.objs.filter(isComment).length, 0); $('#cmBadge').textContent = total || ''; // the count on the Comments button
+  if ($('#cmPane').hidden) return; const list = $('#cmList'), q = $('#cmSearch').value.toLowerCase(); list.replaceChildren(); let n = 0;
   S.pages.forEach((p, i) => {
     const os = p.objs.filter(o => isComment(o) && (cmKind(o)[1] + ' ' + (o.text || '')).toLowerCase().includes(q)); if (!os.length) return;
     h('h5', '', list).textContent = 'Page ' + (i + 1);
@@ -1315,7 +1321,7 @@ on('fit', fitWidth); on('fitp', fitPage); on('findPrev', () => search(-1));
 $('#zsel').onchange = e => { const v = e.target.value; if (v === 'fitw') fitWidth(); else if (v === 'fitp') fitPage(); else if (v) setZoom(v / 100); e.target.value = ''; };
 on('tabHome', () => setView('home')); on('tabTools', () => setView('tools'));
 on('navThumbs', () => document.body.classList.toggle('nav-open')); on('rpToggle', () => document.body.classList.toggle('rp-closed'));
-on('gclose', () => openGroup(null));
+on('gclose', () => openGroup(null)); on('cmBtn', () => toggleComments()); $('#cmSearch').oninput = renderComments;
 on('theme', () => { CFG.theme = document.body.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(); savePrefs(); });
 on('settings', openSettings); on('setOk', saveSettings); on('setCancel', () => $('#setDlg').close());
 on('help', () => $('#helpDlg').showModal()); on('helpClose', () => $('#helpDlg').close());
@@ -1405,6 +1411,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (k === 'escape' && !ctx.hidden) { closeMenu(); return; }
+  if (k === 'escape' && !typing && !$('#cmPane').hidden) { toggleComments(false); return; }
   if ($('dialog[open]')) return;
   const go = fn => { e.preventDefault(); fn(); };
   // work everywhere, also while typing

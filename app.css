@@ -104,10 +104,13 @@ body.rp-closed #rp { display: none; }
 #rpList button.on { background: var(--acc2); color: var(--ink); box-shadow: inset 3px 0 0 var(--acc); }
 [data-open] i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 4px; color: #fff; flex: none; }
 [data-open] i svg { width: 16px; height: 16px; stroke-width: 2; }
-/* comment list replaces the tool list while Comment is open */
-#cmPane { display: none; flex-direction: column; min-height: 0; flex: 1; }
-body[data-g=comment] #rpList { display: none; }
-body[data-g=comment] #cmPane { display: flex; }
+/* comment list: a drop-down under the Comments button */
+#cmPane { position: fixed; z-index: 80; width: 340px; max-height: min(70vh, 560px); display: flex; flex-direction: column; background: var(--pop); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 26px var(--shadow); overflow: hidden; }
+#cmPane .sbox { margin: 10px; display: flex; flex: none; }
+#cmSearch { flex: 1; min-width: 0; height: 28px; }
+#cmBtn { position: relative; }
+#cmBadge { position: absolute; top: 1px; right: 4px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--acc); color: #fff; font-size: 10px; line-height: 15px; font-weight: 600; }
+#cmBadge:empty { display: none; }
 #cmCount { padding: 0 12px 8px; color: var(--mut); font-size: 12px; }
 #cmList { overflow-y: auto; flex: 1; }
 #cmList h5 { margin: 0; padding: 6px 12px; font-size: 11px; font-weight: 600; color: var(--mut); background: var(--bar2); border-block: 1px solid var(--line); }

@@ -87,6 +87,9 @@
       <button data-tool="rect" data-i="rect" title="Rectangle (Shift = square)">Box</button>
       <button data-tool="ellipse" data-i="ellipse" title="Ellipse (Shift = circle)">Ellipse</button>
     </div>
+    <div class="rg">
+      <button id="cmBtn" data-i="list" title="List of all comments in this document">Comments<b id="cmBadge"></b></button>
+    </div>
   </div>
   <div class="grp" data-g="organize">
     <div class="rg" data-cap="Insert">
@@ -143,7 +146,6 @@
   <div id="rp">
     <input id="rpSearch" type="search" placeholder="Search tools">
     <div id="rpList"></div>
-    <div id="cmPane"><div id="cmCount"></div><div id="cmList"></div></div>
   </div>
   <div id="empty">
     <h2>Welcome to PaperKit</h2>
@@ -152,6 +154,7 @@
   </div>
   <div id="tc"><h2>Tools</h2><div id="tcGrid"></div></div>
 </main>
+<div id="cmPane" hidden><input id="cmSearch" type="search" placeholder="Search comments"><div id="cmCount"></div><div id="cmList"></div></div>
 <footer><span id="status">Ready</span></footer>
 
 <dialog id="signDlg">
