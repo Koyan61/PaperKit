@@ -51,7 +51,7 @@ const S = { sources: [], pages: [], zoom: 1.2, tool: 'select', sel: null, selPag
 let V = []; // one view per page: { wrap, inner, canvas, text, forms, svg, z (zoom it was drawn at, null = not drawn), task, hints, formsDone }
 const viewer = $('#viewer'), thumbs = $('#thumbs');
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
-const DESKTOP = !!window.desktop; // inside the desktop program (see desktop/): OCR runs from bundled files, printing and prompts differ
+const DESKTOP = !!window.desktop; // inside the desktop program (see shell/): OCR runs from bundled files, printing and prompts differ
 const ocrUrl = f => new URL('lib/ocr' + f, location.href).href;
 const OCR_LOCAL = DESKTOP ? { workerPath: ocrUrl('/worker.min.js'), corePath: ocrUrl(''), langPath: ocrUrl(''), workerBlobURL: false, cacheMethod: 'none' } : {};
 // own text box: the browser's built-in one does not exist in the desktop program

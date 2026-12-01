@@ -1,4 +1,4 @@
-// Build check run inside the desktop program's page (see smokeTest in desktop/main.js). Returns a result object.
+// Build check run inside the desktop program's page (see Smoke in shell/Program.cs and the README). Returns a result object.
 (async () => {
   const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), S = PK.S, R = {};
   R.turkishByDefault = PK.CFG.lang === 'tr' && document.querySelector('#open2').textContent.trim(); PK.setLang('en'); // the checks below read English status texts

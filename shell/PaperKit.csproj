@@ -1,0 +1,86 @@
+<!-- PaperKit desktop shell. Build: dotnet build shell -c Release   (writes dist/PaperKit.exe) -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>PaperKit</AssemblyName>
+    <RootNamespace>PaperKit</RootNamespace>
+    <Version>0.7.0</Version>
+    <Product>PaperKit</Product>
+    <Company>BAKKAL</Company>
+    <Authors>BAKKAL</Authors>
+    <Description>Local PDF viewer and editor</Description>
+    <Copyright>BAKKAL</Copyright>
+    <ApplicationIcon>..\build\icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <LangVersion>7.3</LangVersion>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AppRoot>$(MSBuildProjectDirectory)\..\</AppRoot>
+    <Stage>$(MSBuildProjectDirectory)\obj\payload\</Stage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" GeneratePathProperty="true" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <EmbeddedResource Include="..\build\icon.ico" LogicalName="icon" Link="icon.ico" />
+  </ItemGroup>
+
+  <!-- Compresses a file with Windows' own LZMS (cabinet.dll); Program.cs unpacks it the same way. -->
+  <UsingTask TaskName="LzmsPack" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Source ParameterType="System.String" Required="true" />
+      <Target ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Class" Language="cs"><![CDATA[
+using System; using System.IO; using System.Runtime.InteropServices;
+public class LzmsPack : Microsoft.Build.Utilities.Task {
+  [DllImport("cabinet.dll", SetLastError = true)] static extern bool CreateCompressor(uint alg, IntPtr alloc, out IntPtr h);
+  [DllImport("cabinet.dll", SetLastError = true)] static extern bool SetCompressorInformation(IntPtr h, int cls, ref uint v, IntPtr size);
+  [DllImport("cabinet.dll", SetLastError = true)] static extern bool Compress(IntPtr h, byte[] src, IntPtr n, byte[] dst, IntPtr cap, out IntPtr size);
+  [DllImport("cabinet.dll")] static extern bool CloseCompressor(IntPtr h);
+  public string Source { get; set; } public string Target { get; set; }
+  public override bool Execute() {
+    byte[] src = File.ReadAllBytes(Source), dst = new byte[src.Length + 65536]; IntPtr h, size;
+    if (!CreateCompressor(5, IntPtr.Zero, out h)) { Log.LogError("CreateCompressor: error " + Marshal.GetLastWin32Error()); return false; }
+    uint block = 64u << 20; SetCompressorInformation(h, 1, ref block, (IntPtr)4); // one block: the whole payload is matched against itself
+    bool ok = Compress(h, src, (IntPtr)src.Length, dst, (IntPtr)dst.Length, out size); int err = Marshal.GetLastWin32Error(); CloseCompressor(h);
+    if (!ok) { Log.LogError("Compress: error " + err); return false; }
+    using (var f = File.Create(Target)) f.Write(dst, 0, (int)size);
+    Log.LogMessage(Microsoft.Build.Framework.MessageImportance.High, "Payload: " + src.Length + " -> " + (long)size + " bytes");
+    return true;
+  }
+}]]></Code>
+    </Task>
+  </UsingTask>
+
+  <!-- The payload: only the files the app loads, plus the WebView2 SDK DLLs, as an uncompressed zip packed with LZMS. -->
+  <Target Name="Payload" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <AppFile Include="$(AppRoot)index.html;$(AppRoot)app.css;$(AppRoot)app.js;$(AppRoot)i18n.js" />
+      <LibFile Include="$(AppRoot)lib\pdf.min.js;$(AppRoot)lib\pdf.worker.min.js;$(AppRoot)lib\pdf-lib.min.js;$(AppRoot)lib\fontkit.umd.min.js;$(AppRoot)lib\fonts.js;$(AppRoot)lib\tesseract.min.js" />
+      <OcrFile Include="$(AppRoot)lib\ocr\worker.min.js;$(AppRoot)lib\ocr\tesseract-core-lstm.wasm.js;$(AppRoot)lib\ocr\tesseract-core-simd-lstm.wasm.js;$(AppRoot)lib\ocr\eng.traineddata.gz;$(AppRoot)lib\ocr\tur.traineddata.gz" />
+      <BinFile Include="$(PkgMicrosoft_Web_WebView2)\lib\net462\Microsoft.Web.WebView2.Core.dll;$(PkgMicrosoft_Web_WebView2)\lib\net462\Microsoft.Web.WebView2.WinForms.dll;$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll;$(PkgMicrosoft_Web_WebView2)\LICENSE.txt" />
+    </ItemGroup>
+    <RemoveDir Directories="$(Stage)" />
+    <Copy SourceFiles="@(AppFile)" DestinationFolder="$(Stage)app" />
+    <Copy SourceFiles="@(LibFile)" DestinationFolder="$(Stage)app\lib" />
+    <Copy SourceFiles="@(OcrFile)" DestinationFolder="$(Stage)app\lib\ocr" />
+    <Copy SourceFiles="@(BinFile)" DestinationFolder="$(Stage)bin" />
+    <ZipDirectory SourceDirectory="$(Stage)" DestinationFile="$(MSBuildProjectDirectory)\obj\payload.zip" Overwrite="true" CompressionLevel="NoCompression" />
+    <LzmsPack Source="$(MSBuildProjectDirectory)\obj\payload.zip" Target="$(MSBuildProjectDirectory)\obj\payload.lzms" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(MSBuildProjectDirectory)\obj\payload.lzms" LogicalName="payload" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="Deliver" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(AppRoot)dist" />
+    <Message Importance="high" Text="PaperKit.exe -> $(AppRoot)dist\PaperKit.exe" />
+  </Target>
+</Project>
