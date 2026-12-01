@@ -582,7 +582,7 @@ function scaleObj(o, g, kx, ky, ax, ay) {
   const X = x => ax + (x - ax) * kx, Y = y => ay + (y - ay) * ky;
   if (o.t === 'line') { o.x1 = X(g.x1); o.y1 = Y(g.y1); o.x2 = X(g.x2); o.y2 = Y(g.y2); }
   else if (o.t === 'ink') o.pts = g.pts.map((v, n) => n % 2 ? Y(v) : X(v));
-  else if (o.t === 'text') { o.size = Math.max(3, Math.round(g.size * kx * 10) / 10); o.x = X(g.x); o.y = Y(g.y); }
+  else if (o.t === 'text') { o.size = limit('size', Math.round(g.size * kx * 10) / 10); o.x = X(g.x); o.y = Y(g.y); }
   else if (o.t === 'path') { let n = 0; o.d = g.d.replace(/-?\d+(\.\d+)?/g, m => (n++ % 2 ? Y(+m + g.y) : X(+m + g.x)).toFixed(2)); o.bx = X(g.x + g.bx); o.by = Y(g.y + g.by); o.x = 0; o.y = 0; } // the outline itself is rewritten
   else { o.x = X(g.x); o.y = Y(g.y); o.w = g.w * kx; o.h = g.h * ky; }
 }
@@ -590,7 +590,7 @@ function scaleObj(o, g, kx, ky, ax, ay) {
 let lastBump = 0;
 function bumpSize(d) {
   const had = liveSnapped, o = styleObj(); liveSnapped = had; if (!o || o.t !== 'text') return; const now = performance.now(); if (now - lastBump > 800 && !(S.sel && o.fromLine)) snap(); lastBump = now;
-  o.size = clamp(Math.round(o.size) + d, 3, 400); $('#size').value = S.size = o.size; if (activeRestyle) activeRestyle(); else drawObjs(S.sel.pi);
+  o.size = limit('size', Math.round(o.size) + d); $('#size').value = S.size = o.size; if (activeRestyle) activeRestyle(); else drawObjs(S.sel.pi);
 }
 // redraw one object only (dragging, nudging): no page redraw, and an image is moved instead of decoded again
 function refreshObj(i, o) {
@@ -1329,13 +1329,15 @@ on('signUpload', () => { signFor = 170; $('#signDlg').close(); $('#fImg').click(
 $('#fOpen').onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; };
 $('#fInsert').onchange = e => { if (e.target.files.length) insertFiles([...e.target.files]); e.target.value = ''; };
 $('#fImg').onchange = e => { if (e.target.files[0]) readImage(e.target.files[0], signFor); e.target.value = ''; };
-$('#pnum').onchange = e => goPage(+e.target.value - 1);
+$('#pnum').onchange = e => { goPage(+e.target.value - 1); updateUI(); }; // a number outside the file snaps to the first or last page
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') search(e.shiftKey ? -1 : 1); });
 let qTimer = 0; $('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => search(1), 300); }); // results while typing
 document.querySelectorAll('button[data-tool]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tool === 'highlight' && highlightSelection()) return; setTool(b.dataset.tool === S.tool ? 'select' : b.dataset.tool); })); // a second click on the active tool goes back to Select
 // Style boxes (colour, width, size): the selected object follows while a value changes ('input'); one undo step per change
 // ('change' ends it). Selected PDF text or a PDF drawing is turned into an object first, so it can be styled directly.
 let liveSnapped = false;
+const LIMITS = { size: [4, 300], sw: [0.5, 24] }; // points: text size and line width stay in the range other PDF editors allow
+const limit = (id, v) => clamp(+v || LIMITS[id][0], LIMITS[id][0], LIMITS[id][1]);
 function styleObj() {
   let o = selObj(); const it = !o && S.sel && S.sel.items.length === 1 ? S.sel.items[0] : null;
   if (it && (isLine(it) || it.path)) { if (!liveSnapped) { snap(); liveSnapped = true; } const i = S.sel.pi; o = isLine(it) ? makeLine(i, it) : makePath(i, it); S.sel.items = [o]; drawObjs(i); updateProps(); }
@@ -1344,13 +1346,17 @@ function styleObj() {
 function liveStyle(id, val) {
   S[id] = val; const o = styleObj(); if (!o) return; if (!liveSnapped) { snap(); liveSnapped = true; }
   if (id === 'color') { if (o.t === 'text') o.color = val; else if (o.stroke && o.stroke !== 'none') o.stroke = val; else if (o.fill && o.fill !== 'none') o.fill = val; }
-  else if (id === 'sw') { if (o.sw && +val > 0) o.sw = +val; }
-  else if (o.t === 'text' && +val >= 3) o.size = +val;
+  else if (id === 'sw') { if (o.sw && +val > 0) o.sw = limit('sw', val); }
+  else if (o.t === 'text' && +val > 0) o.size = limit('size', val);
   if (activeRestyle) activeRestyle(); else refreshObj(S.sel.pi, o);
 }
 for (const id of ['color', 'sw', 'size']) {
   $('#' + id).addEventListener('input', e => liveStyle(id, e.target.value));
-  $('#' + id).addEventListener('change', () => { liveSnapped = false; savePrefs(); });
+  $('#' + id).addEventListener('change', e => { // a typed value outside the limits is brought back into them
+    if (LIMITS[id]) { const v = String(limit(id, e.target.value)); if (v !== e.target.value) { e.target.value = v; liveStyle(id, v); } S[id] = v; }
+    liveSnapped = false; savePrefs();
+  });
+  if (LIMITS[id]) { $('#' + id).min = LIMITS[id][0]; $('#' + id).max = LIMITS[id][1]; $('#' + id).value = S[id] = String(limit(id, S[id])); }
 }
 // Number boxes: no browser spin buttons. Two small arrows appear over the box on hover (hold to repeat); the wheel works while it has the focus.
 document.querySelectorAll('input[type=number]').forEach(inp => {
