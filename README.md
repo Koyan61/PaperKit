@@ -54,8 +54,11 @@ and the tools pane on the right. Both side panes can be closed.
 - **Fonts:** besides the three built-in fonts, the Font box lists the fonts installed on this computer (desktop program,
   Chrome and Edge), with a Style box for bold, italic and other faces. When you edit PDF text, PaperKit uses the PDF's own
   font if this computer has it (Helvetica, Times and Courier map to Arial, Times New Roman and Courier New).
-- **Colours:** every colour box opens PaperKit's own picker: colour field, hue bar, colour code, palette, recently used
-  colours, and "From screen" to take a colour from anywhere on the screen.
+- **Colours:** every colour box opens PaperKit's own picker: colour field, hue bar, colour code, palette and recently used
+  colours. The selected object changes colour while you choose; Cancel puts the old colour back. "Pick a colour" turns the
+  pointer into a pipette: the colour under it shows at once, a click takes it. In the desktop program it reads any pixel
+  of the window; in a browser it uses the system pipette, or the pages only.
+- The pen, highlighter and sticky note tools show their own cursor.
 - Search boxes have a clear button. Text is typed straight on the page, so light text on a dark area stays readable.
 - Zoom, drawing style and settings are remembered between visits.
 
@@ -104,7 +107,7 @@ It runs with `isEvalSupported: false`, which closes the known font-script hole i
 
 ## Desktop program (Windows)
 
-`dist/PaperKit-Setup-0.5.2.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
+`dist/PaperKit-Setup-0.5.3.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
 desktop shortcut, uninstall from Windows settings). It adds PaperKit to the "Open with" list for PDF files.
 
 - Build it again with `npm install` and then `npm run dist`. `npm start` runs it from source. `npm run icon` redraws the icon.

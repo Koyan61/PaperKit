@@ -15,6 +15,7 @@
   R.ocrStatus = $('#status').textContent; R.ocrText = S.pages[0].ocr.map(l => l.text);
   S.pages[0].objs.push({ t: 'text', x: 40, y: 250, size: 18, color: '#c2255c', font: 'sans', text: 'Eklenen yazı: ğüşiöç' });
   // fonts of this computer: list them, write text in Arial Bold, and match a PDF's own Times Bold when editing
+  try { R.windowPicture = (await window.desktop.capture()).length > 2000; } catch (e) { R.windowPicture = String(e); }
   R.fontsRead = await PK.loadSystemFonts(true); R.fontFaces = PK.SYS.size; R.eyeDropper = !!window.EyeDropper;
   const arial = [...PK.SYS].find(([k, f]) => f.family === 'Arial' && /^bold$/i.test(f.style));
   if (arial && await PK.ensureFont(arial[0]) === arial[0]) { R.arialBold = arial[0]; S.pages[0].objs.push({ t: 'text', x: 40, y: 280, size: 14, color: '#000000', font: arial[0], text: 'Arial kalın: ğüşiöç İı' }); }

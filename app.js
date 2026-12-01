@@ -1231,12 +1231,22 @@ $('#pnum').onchange = e => goPage(+e.target.value - 1);
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') search(e.shiftKey ? -1 : 1); });
 let qTimer = 0; $('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => search(1), 300); }); // results while typing
 document.querySelectorAll('button[data-tool]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tool === 'highlight' && highlightSelection()) return; setTool(b.dataset.tool); }));
-for (const id of ['color', 'sw', 'size']) $('#' + id).addEventListener('change', e => {
+for (const id of ['sw', 'size']) $('#' + id).addEventListener('change', e => {
   S[id] = e.target.value; savePrefs(); const o = selObj(); if (!o) return; snap();
-  if (id === 'color') { if (o.t === 'text') o.color = S.color; else if (o.stroke && o.stroke !== 'none') o.stroke = S.color; else if (o.fill && o.fill !== 'none') o.fill = S.color; }
   if (id === 'sw' && o.sw) o.sw = +S.sw || 1; if (id === 'size' && o.t === 'text') o.size = +S.size || 14;
   drawObjs(S.sel.pi);
 });
+// the colour box: the selected object follows while a colour is being chosen ('input'); one undo step per choice ('change' ends it)
+let colorSnapped = false;
+$('#color').addEventListener('input', e => {
+  S.color = e.target.value; const o = selObj(); if (!o) return; if (!colorSnapped) { snap(); colorSnapped = true; }
+  if (o.t === 'text') o.color = S.color; else if (o.stroke && o.stroke !== 'none') o.stroke = S.color; else if (o.fill && o.fill !== 'none') o.fill = S.color;
+  if (activeRestyle) activeRestyle(); else refreshObj(S.sel.pi, o);
+});
+$('#color').addEventListener('change', () => { colorSnapped = false; savePrefs(); });
+// cursors that show what the pointer will do: the tool's icon with a white edge, hot spot at its tip
+const cursorOf = (name, x, y) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="4.5">${ICONS[name]}</g><g stroke="#111" stroke-width="1.8">${ICONS[name]}</g></svg>`)}") ${x} ${y}`;
+for (const [k, v] of Object.entries({ pipette: ['pipette', 4, 20], draw: ['edit', 4, 20], highlight: ['highlight', 7, 18], note: ['note', 4, 21] })) document.documentElement.style.setProperty('--cur-' + k, cursorOf(...v));
 const TOOL_KEYS = { v: 'select', h: 'hand', e: 'edit', t: 'text', u: 'highlight', n: 'note', d: 'draw', r: 'rect', o: 'ellipse', l: 'line', a: 'arrow', w: 'whiteout', b: 'blackout' };
 document.querySelectorAll('button[data-tool]').forEach(b => { const k = Object.keys(TOOL_KEYS).find(k => TOOL_KEYS[k] === b.dataset.tool); if (k) b.title += ` (${k.toUpperCase()})`; });
 addEventListener('keydown', e => {
@@ -1298,9 +1308,9 @@ function rgbToHsv(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r
 function hsvToRgb(q, sat, val) { const f = n => { const k = (n + q / 60) % 6; return (val - val * sat * Math.max(0, Math.min(k, 4 - k, 1))) * 255; }; return [f(5), f(3), f(1)]; }
 const cp = document.createElement('div'); cp.id = 'cpick'; cp.setAttribute('popover', 'manual');
 cp.innerHTML = `<canvas class="sv" width="232" height="130"></canvas><input class="hue" type="range" min="0" max="359" value="0" title="Hue">
-<div class="cprow"><i class="cpprev"></i><input class="cphex" type="text" maxlength="7" spellcheck="false" title="Colour code, e.g. #1473e6"><button type="button" class="cpdrop" title="Take a colour from anywhere on the screen">${icon('pipette')}<span>From screen</span></button></div>
+<div class="cprow"><i class="cpprev"></i><input class="cphex" type="text" maxlength="7" spellcheck="false" title="Colour code, e.g. #1473e6"><button type="button" class="cpdrop" title="Take a colour from anywhere on the screen">${icon('pipette')}<span>Pick a colour</span></button></div>
 <div class="cplabel">Colours</div><div class="cpgrid cppal"></div><div class="cplabel">Recently used</div><div class="cpgrid cprecent"></div>
-<div class="cprow"><span class="sp"></span><button type="button" class="cpcancel">${icon('close')}<span>Cancel</span></button><button type="button" class="cpok primary">${icon('check')}<span>Use</span></button></div>`;
+<div class="cprow"><span class="sp"></span><button type="button" class="cpcancel">${icon('close')}<span>Cancel</span></button><button type="button" class="cpok primary">${icon('check')}<span>Done</span></button></div>`;
 const cpq = c => cp.querySelector(c), cpSv = cpq('.sv'), cpCtx = cpSv.getContext('2d');
 let cpS = null; // open picker: { input, q (hue), sat, val }
 const cpHex = () => rgbToHex(...hsvToRgb(cpS.q, cpS.sat, cpS.val));
@@ -1310,19 +1320,53 @@ function cpDraw(keepHex) {
   g = cpCtx.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000'); cpCtx.fillStyle = g; cpCtx.fillRect(0, 0, w, hh);
   cpCtx.beginPath(); cpCtx.arc(cpS.sat * w, (1 - cpS.val) * hh, 5, 0, 7); cpCtx.lineWidth = 2; cpCtx.strokeStyle = cpS.val > 0.6 && cpS.sat < 0.5 ? '#000' : '#fff'; cpCtx.stroke();
   cpq('.hue').value = Math.round(cpS.q); cpq('.cpprev').style.background = cpHex(); if (!keepHex) cpq('.cphex').value = cpHex();
+  const inp = cpS.input, hex = cpHex(); if (inp.value !== hex) { inp.value = hex; inp.dispatchEvent(new Event('input', { bubbles: true })); } // live: what uses this colour changes now
 }
 function cpSet(hex, keepHex) { const [q, sat, val] = rgbToHsv(...hexToRgb(hex)); if (sat && val) cpS.q = q; cpS.sat = sat; cpS.val = val; cpDraw(keepHex); } // grey keeps the hue slider where it was
 function cpClose() { if (!cpS) return; cpS = null; try { cp.hidePopover(); } catch (e) {} }
-function cpUse(hex) { // put the colour into the box it was opened for; that box's own handlers do the rest
-  const inp = cpS.input; hex = hex || cpHex(); cpClose();
-  CFG.recent = [hex, ...CFG.recent.filter(c => c !== hex)].slice(0, 12); savePrefs();
-  if (inp.value !== hex) { inp.value = hex; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); }
+function cpUse(hex) { // finish with the colour shown (or the one given)
+  if (!cpS) return; const inp = cpS.input; hex = hex || cpHex(); cpClose();
+  CFG.recent = [hex, ...CFG.recent.filter(c => c !== hex)].slice(0, 12);
+  if (inp.value !== hex) { inp.value = hex; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+  inp.dispatchEvent(new Event('change', { bubbles: true })); savePrefs();
+}
+function cpCancel() { // back to the colour it had when the picker opened
+  if (!cpS) return; const inp = cpS.input, was = cpS.orig; cpClose();
+  if (inp.value !== was) { inp.value = was; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+  inp.dispatchEvent(new Event('change', { bubbles: true }));
+}
+// Pipette: the pointer becomes a pipette, the colour under it shows at once (also on the selected object), a click takes it.
+// Desktop program: any pixel of the window (from a picture of the window). Browsers: the system pipette, or the pages only.
+let picking = false;
+async function startPipette() {
+  const st = cpS; if (!st || picking) return;
+  if (!DESKTOP && window.EyeDropper) { try { const m = /#([0-9a-f]{6})/i.exec((await new EyeDropper().open()).sRGBHex); if (m && cpS) cpUse('#' + m[1].toLowerCase()); } catch (e) {} return; }
+  picking = true; cp.hidePopover(); let shot = null, k = 1;
+  if (DESKTOP) try {
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); // the picker is off the screen before the picture is taken
+    const im = new Image(); im.src = await window.desktop.capture(); await im.decode();
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; shot = c.getContext('2d', { willReadFrequently: true }); shot.drawImage(im, 0, 0); k = c.width / innerWidth;
+  } catch (e) { console.warn(e); shot = null; }
+  const ov = document.createElement('div'); ov.id = 'pipette'; ov.setAttribute('popover', 'manual'); ov.innerHTML = '<i hidden></i>'; (st.input.closest('dialog') || document.body).append(ov); ov.showPopover();
+  const tip = ov.firstChild;
+  const at = e => {
+    if (shot) { const d = shot.getImageData(clamp(Math.round(e.clientX * k), 0, shot.canvas.width - 1), clamp(Math.round(e.clientY * k), 0, shot.canvas.height - 1), 1, 1).data; return rgbToHex(d[0], d[1], d[2]); }
+    ov.style.pointerEvents = 'none'; const el = document.elementFromPoint(e.clientX, e.clientY); ov.style.pointerEvents = ''; const w = el && el.closest('.page'); if (!w) return null;
+    const i = +w.dataset.i, pt = toPt(e, i), c = V[i].canvas, q = c.width / S.pages[i].w;
+    try { const d = c.getContext('2d').getImageData(clamp(pt.x * q, 0, c.width - 1), clamp(pt.y * q, 0, c.height - 1), 1, 1).data; return rgbToHex(d[0], d[1], d[2]); } catch (err) { return null; }
+  };
+  const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(); cpCancel(); status('Colour pick cancelled'); } };
+  const end = () => { picking = false; ov.remove(); removeEventListener('keydown', onKey, true); };
+  ov.onpointermove = e => { const hex = at(e); tip.hidden = !hex; Object.assign(tip.style, { left: e.clientX + 18 + 'px', top: e.clientY + 18 + 'px', background: hex || 'none' }); if (hex && cpS) cpSet(hex); };
+  ov.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); const hex = at(e); end(); if (hex) { cpUse(hex); status('Colour taken: ' + hex); } else { cpCancel(); status('No colour there'); } };
+  addEventListener('keydown', onKey, true);
+  status(shot ? 'Move over any colour in the window and click to take it. Esc cancels.' : 'Move over a page and click to take its colour. Esc cancels.');
 }
 function openPicker(inp) {
   cpClose(); (inp.closest('dialog') || document.body).append(cp); // inside an open dialog, or the dialog would block it
   const sw = (box, list) => { box.replaceChildren(); for (const c of list) { const b = h('button', '', box); b.type = 'button'; b.style.background = c; b.title = c; b.onclick = () => cpUse(c); } };
   sw(cpq('.cppal'), PALETTE); sw(cpq('.cprecent'), CFG.recent); cpq('.cprecent').previousElementSibling.hidden = !CFG.recent.length;
-  cpS = { input: inp, q: 0, sat: 0, val: 0 }; cpSet(inp.value); cp.showPopover();
+  cpS = { input: inp, orig: inp.value, q: 0, sat: 0, val: 0 }; cpSet(inp.value); cp.showPopover();
   const r = inp.getBoundingClientRect(), b = cp.getBoundingClientRect();
   cp.style.left = clamp(r.left, 6, innerWidth - b.width - 6) + 'px'; cp.style.top = (r.bottom + b.height + 8 < innerHeight ? r.bottom + 6 : Math.max(6, r.top - b.height - 6)) + 'px';
 }
@@ -1332,22 +1376,11 @@ function openPicker(inp) {
   cpSv.addEventListener('pointermove', e => { if (cpSv.hasPointerCapture(e.pointerId)) svAt(e); });
   cpq('.hue').addEventListener('input', e => { cpS.q = +e.target.value; cpDraw(); });
   cpq('.cphex').addEventListener('input', e => { const m = /^#?([0-9a-f]{6})$/i.exec(e.target.value.trim()); if (m) cpSet('#' + m[1].toLowerCase(), true); });
-  cpq('.cpok').onclick = () => cpUse(); cpq('.cpcancel').onclick = cpClose;
-  cp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); cpClose(); } else if (e.key === 'Enter') { e.preventDefault(); cpUse(); } });
-  cpq('.cpdrop').onclick = async () => {
-    if (window.EyeDropper) try { const m = /#([0-9a-f]{6})/i.exec((await new EyeDropper().open()).sRGBHex); if (m && cpS) cpSet('#' + m[1].toLowerCase()); return; } catch (e) { if (e.name === 'AbortError') return; }
-    // no screen picker here: take the colour from a page instead
-    const st = cpS; cpS = null; cp.hidePopover(); status('Click a spot on a page to take its colour.');
-    const pick = e => {
-      removeEventListener('pointerdown', pick, true); e.preventDefault(); e.stopPropagation();
-      const w = e.target.closest && e.target.closest('.page'); let hex = null;
-      if (w) { const i = +w.dataset.i, pt = toPt(e, i), c = V[i].canvas, k = c.width / S.pages[i].w; try { const d = c.getContext('2d').getImageData(clamp(pt.x * k, 0, c.width - 1), clamp(pt.y * k, 0, c.height - 1), 1, 1).data; hex = rgbToHex(d[0], d[1], d[2]); } catch (err) {} }
-      openPicker(st.input); if (hex) cpSet(hex); status(hex ? 'Colour taken: ' + hex : 'No page there.');
-    };
-    addEventListener('pointerdown', pick, true);
-  };
+  cpq('.cpok').onclick = () => cpUse(); cpq('.cpcancel').onclick = cpCancel;
+  cp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); cpCancel(); } else if (e.key === 'Enter') { e.preventDefault(); cpUse(); } });
+  cpq('.cpdrop').onclick = startPipette;
   addEventListener('click', e => { const t = e.target; if (t.tagName === 'INPUT' && t.type === 'color') { e.preventDefault(); openPicker(t); } }, true); // instead of the system colour dialog
-  addEventListener('pointerdown', e => { if (cpS && !e.target.closest('#cpick') && e.target !== cpS.input) cpUse(); }, true); // a click elsewhere uses the colour shown
+  addEventListener('pointerdown', e => { if (cpS && !picking && !e.target.closest('#cpick') && e.target !== cpS.input) cpUse(); }, true); // a click elsewhere keeps the colour shown
 }
 
 // every search box gets a button that empties it (shown by CSS only while there is text)
