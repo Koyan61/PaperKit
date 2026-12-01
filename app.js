@@ -1181,7 +1181,7 @@ function openGroup(g, keepTool) {
   if (!keepTool) setTool(G && G.tool ? G.tool : 'select');
 }
 $('#rpList').innerHTML = $('#tcGrid').innerHTML = GROUPS.map(G => `<button data-open="${G.g}" title="${G.name}"><i style="background:${G.color}"><svg viewBox="0 0 24 24">${ICONS[G.icon]}</svg></i><span>${G.name}</span></button>`).join('');
-document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openGroup(b.dataset.open); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openGroup(b.closest('#rp') && b.dataset.open === S.group ? null : b.dataset.open); }); // in the right pane, a second click on the open tool closes its bar
 $('#rpSearch').oninput = e => { if (S.group === 'comment') return renderComments(); const q = e.target.value.toLowerCase(); $('#rpList').querySelectorAll('button').forEach(b => b.hidden = !b.textContent.toLowerCase().includes(q)); };
 // everything the Comment tools make, page by page; click an entry to go to it
 const isComment = o => !o.key && !o.pdf && o.t !== 'image' && o.t !== 'path' && !(o.t === 'rect' && !o.blend && o.stroke === 'none');
@@ -1332,7 +1332,7 @@ $('#fImg').onchange = e => { if (e.target.files[0]) readImage(e.target.files[0],
 $('#pnum').onchange = e => goPage(+e.target.value - 1);
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') search(e.shiftKey ? -1 : 1); });
 let qTimer = 0; $('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => search(1), 300); }); // results while typing
-document.querySelectorAll('button[data-tool]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tool === 'highlight' && highlightSelection()) return; setTool(b.dataset.tool); }));
+document.querySelectorAll('button[data-tool]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tool === 'highlight' && highlightSelection()) return; setTool(b.dataset.tool === S.tool ? 'select' : b.dataset.tool); })); // a second click on the active tool goes back to Select
 // Style boxes (colour, width, size): the selected object follows while a value changes ('input'); one undo step per change
 // ('change' ends it). Selected PDF text or a PDF drawing is turned into an object first, so it can be styled directly.
 let liveSnapped = false;
