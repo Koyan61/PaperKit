@@ -1203,7 +1203,8 @@ function renderComments() {
       n++; const [ic, kind] = cmKind(o), row = h('div', 'cm' + (S.sel && S.sel.items.includes(o) ? ' on' : ''), list);
       row.innerHTML = icon(ic) + `<span></span><button title="Delete this comment">${icon('trash')}</button>`;
       const sp = row.querySelector('span'); sp.textContent = (o.text && o.text.trim()) || tr(o.t === 'note' ? 'Empty note' : kind); // the user's own words are never translated, these stand-ins are
-      h('small', '', sp).textContent = kind + (o.author ? ' - ' + o.author : '') + (o.date ? ' - ' + new Date(o.date).toLocaleDateString() : '');
+      const hasText = !!(o.text && o.text.trim()), info = [hasText || o.t === 'note' ? tr(kind) : '', o.author, o.date ? new Date(o.date).toLocaleDateString() : ''].filter(Boolean).join(' - '); // the kind is not repeated when it already is the title
+      if (info) h('small', '', sp).textContent = info; row.firstChild.style.color = o.t === 'text' ? '' : o.stroke && o.stroke !== 'none' ? o.stroke : o.blend ? o.fill : ''; // the icon in the comment's own colour
       row.onclick = e => {
         if (e.target.closest('button')) { setSel(i, [o]); deleteSel(); return; }
         if (S.tool !== 'select') setTool('select');

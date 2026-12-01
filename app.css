@@ -118,8 +118,8 @@ body.rp-closed #rp { display: none; }
 #cmBadge:empty { display: none; }
 #cmCount { padding: 0 12px 8px; color: var(--mut); font-size: 12px; }
 #cmList { overflow-y: auto; flex: 1; }
-#cmList h5 { margin: 0; padding: 6px 12px; font-size: 11px; font-weight: 600; color: var(--mut); background: var(--bar2); border-block: 1px solid var(--line); }
-.cm { display: flex; align-items: flex-start; gap: 8px; padding: 7px 6px 7px 12px; cursor: pointer; border-bottom: 1px solid var(--line); }
+#cmList h5 { position: sticky; top: 0; z-index: 1; margin: 0; padding: 7px 12px 7px 9px; font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--ink); background: var(--bar2); border-block: 1px solid var(--line); border-left: 4px solid var(--acc); }
+.cm { display: flex; align-items: flex-start; gap: 8px; padding: 7px 6px 7px 24px; cursor: pointer; border-bottom: 1px solid var(--line); }
 .cm:hover, .cm.on { background: var(--acc2); }
 .cm > svg { width: 16px; height: 16px; flex: none; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .cm span { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; white-space: pre-wrap; word-break: break-word; }
