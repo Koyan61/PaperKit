@@ -299,7 +299,7 @@ function build(scrollTop) {
     const svg = sv('svg', { viewBox: `0 0 ${p.w} ${p.h}`, class: 'ov' }); inner.append(svg);
     const v = { wrap, inner, canvas, text, forms, svg, z: null, task: null, hints: null, formsDone: false }; layout(v, p); V.push(v);
     const t = h('div', 'thumb', tf); t.dataset.i = i; t.draggable = true;
-    const c = h('canvas', '', t); c.width = 440; c.height = Math.round(440 * rotH(p) / rotW(p)); // sharp up to the largest thumbnail size h('div', '', t).textContent = i + 1;
+    const c = h('canvas', '', t); c.width = 440; c.height = Math.round(440 * rotH(p) / rotW(p)); h('div', '', t).textContent = i + 1; // 440 px: sharp up to the largest thumbnail size
   });
   viewer.append(vf); thumbs.append(tf);
   V.forEach(v => io.observe(v.wrap)); [...thumbs.children].forEach(t => tio.observe(t));
