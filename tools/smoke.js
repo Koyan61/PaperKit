@@ -14,8 +14,25 @@
   for (let k = 0; k < 100; k++) { await wait(1000); if (/found|Error/.test($('#status').textContent)) break; }
   R.ocrStatus = $('#status').textContent; R.ocrText = S.pages[0].ocr.map(l => l.text);
   S.pages[0].objs.push({ t: 'text', x: 40, y: 250, size: 18, color: '#c2255c', font: 'sans', text: 'Eklenen yazı: ğüşiöç' });
+  // fonts of this computer: list them, write text in Arial Bold, and match a PDF's own Times Bold when editing
+  R.fontsRead = await PK.loadSystemFonts(true); R.fontFaces = PK.SYS.size; R.eyeDropper = !!window.EyeDropper;
+  const arial = [...PK.SYS].find(([k, f]) => f.family === 'Arial' && /^bold$/i.test(f.style));
+  if (arial && await PK.ensureFont(arial[0]) === arial[0]) { R.arialBold = arial[0]; S.pages[0].objs.push({ t: 'text', x: 40, y: 280, size: 14, color: '#000000', font: arial[0], text: 'Arial kalın: ğüşiöç İı' }); }
   const out = await PK.buildPdf(), pdf = await pdfjsLib.getDocument({ data: out }).promise;
   R.savedText = (await (await pdf.getPage(1)).getTextContent()).items.map(i => i.str).filter(t => t.trim());
+  { // which fonts ended up in the saved file
+    const pg = await pdf.getPage(1), c2 = document.createElement('canvas'), vp = pg.getViewport({ scale: 1 }); c2.width = vp.width; c2.height = vp.height;
+    await pg.render({ canvasContext: c2.getContext('2d'), viewport: vp }).promise; const tc = await pg.getTextContent();
+    R.savedFonts = [...new Set(tc.items.map(i => { try { return pg.commonObjs.get(i.fontName).name; } catch (e) { return '?'; } }))];
+  }
+  { // editing text of a PDF set in Times Bold should pick this computer's Times New Roman Bold
+    const d2 = await PDFLib.PDFDocument.create(), f2 = await d2.embedFont(PDFLib.StandardFonts.TimesRomanBold); d2.addPage([400, 200]).drawText('Bold Times heading', { x: 30, y: 150, size: 18, font: f2 });
+    S.dirty = false; await PK.openBytes(await d2.save(), 'times.pdf'); PK.openGroup('edit');
+    for (let k = 0; k < 60 && !document.querySelector('.hint'); k++) await wait(500);
+    await wait(1500); const hint = document.querySelector('.hint');
+    if (hint) { const r = hint.getBoundingClientRect(), ev = (ty, tg) => tg.dispatchEvent(new PointerEvent(ty, { bubbles: true, clientX: r.left + 20, clientY: r.top + r.height / 2, button: 0 })); ev('pointerdown', hint); ev('pointerup', window); for (let k = 0; k < 40 && !document.querySelector('.ted'); k++) await wait(250); const o = S.pages[0].objs.find(x => x.t === 'text'); R.matchedFont = o && o.font; R.editorFont = document.querySelector('.ted') && getComputedStyle(document.querySelector('.ted')).fontFamily; }
+    else R.matchedFont = 'no hint (window hidden?)';
+  }
   R.savedBytes = out.length;
   return R;
 })()

@@ -46,6 +46,14 @@ and the tools pane on the right. Both side panes can be closed.
 - **Settings (Ctrl+K):** light, dark or same as Windows; zoom when a file opens; your name on comments; highlight colour; OCR language.
 - Standard keys: Ctrl+0 fit page, Ctrl+1 100%, Ctrl+2 fit width, F3 / Shift+F3 next and previous result, Ctrl+W close,
   Ctrl+Shift+N go to page, Ctrl+Shift+Plus / Minus rotate, F4 / Shift+F4 side panes, arrow keys nudge the selection.
+- **Drawings:** in Edit, the PDF's own lines, boxes and shapes can be selected (click, or drag a box around them),
+  moved and deleted like text and images.
+- **Fonts:** besides the three built-in fonts, the Font box lists the fonts installed on this computer (desktop program,
+  Chrome and Edge), with a Style box for bold, italic and other faces. When you edit PDF text, PaperKit uses the PDF's own
+  font if this computer has it (Helvetica, Times and Courier map to Arial, Times New Roman and Courier New).
+- **Colours:** every colour box opens PaperKit's own picker: colour field, hue bar, colour code, palette, recently used
+  colours, and "From screen" to take a colour from anywhere on the screen.
+- Search boxes have a clear button. Text is typed straight on the page, so light text on a dark area stays readable.
 - Zoom, drawing style and settings are remembered between visits.
 
 ## Limits
@@ -53,7 +61,10 @@ and the tools pane on the right. Both side panes can be closed.
 - **Edit content covers, it does not remove.** The original text or image is hidden under a box in the background colour and an
   editable copy is drawn on top. The original stays inside the file, so **Whiteout, Blackout and Edit content are not secure
   redaction.** Undo brings the original back. Deleting an image that lies behind text also hides that text.
-- Edited text is redrawn in DejaVu Sans, Serif or Mono, not in the PDF's own font. Rotated text cannot be edited or found by search.
+- Edited text is redrawn in the PDF's own font only if that font is installed on this computer; otherwise in DejaVu Sans,
+  Serif or Mono. A line with mixed fonts (one bold word) becomes one font. Rotated text cannot be edited or found by search.
+- Fonts from the computer are written into the saved PDF. Check a font's licence before you share files that embed it.
+- Deleting a drawing paints its outline in the background colour; like text and images, it stays inside the file.
 - An edited image is a picture of that area of the page, so anything drawn over it comes along.
 - Saving always writes a new file (`name-edited.pdf`). If the pages were reordered, deleted or merged, filled form fields are
   flattened and bookmarks are dropped; with the page order untouched they are kept.
@@ -90,7 +101,7 @@ It runs with `isEvalSupported: false`, which closes the known font-script hole i
 
 ## Desktop program (Windows)
 
-`dist/PaperKit-Setup-0.4.0.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
+`dist/PaperKit-Setup-0.5.0.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
 desktop shortcut, uninstall from Windows settings). It adds PaperKit to the "Open with" list for PDF files.
 
 - Build it again with `npm install` and then `npm run dist`. `npm start` runs it from source. `npm run icon` redraws the icon.
