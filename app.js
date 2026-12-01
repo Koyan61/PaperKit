@@ -803,7 +803,7 @@ addEventListener('pointerup', () => {
 addEventListener('pointercancel', () => endPointer(true));
 
 // a click anywhere outside the page area (toolbar, thumbnails) also finishes the open text editor; the viewer handler above does its own
-addEventListener('pointerdown', e => { if (!e.target.closest('#viewer')) commitEdit(); }, true);
+addEventListener('pointerdown', e => { if (!e.target.closest('#viewer, #ctx')) commitEdit(); }, true); // not the right-click menu: its Cut / Copy / Paste act on the open text box
 function deleteSel() { // objects are removed; PDF text and images are covered
   const sel = S.sel; if (!sel) return; commitEdit(); snap(); const p = S.pages[sel.pi];
   for (const it of sel.items) { if (!isObj(it)) coverHint(sel.pi, it); else { const k = p.objs.indexOf(it); if (k >= 0) p.objs.splice(k, 1); } }
