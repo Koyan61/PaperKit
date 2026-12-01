@@ -523,6 +523,7 @@ const selObjs = () => S.sel ? S.sel.items.filter(isObj) : [];
 function setSel(pi, items) {
   const old = S.sel; S.sel = pi == null || !items || !items.length ? null : { pi, items };
   if (old) drawSel(old.pi); if (S.sel && !(old && old.pi === pi)) drawSel(pi);
+  touchComments(); updateProps(); // the comment list marks what is selected; the Style group follows it
   const o = selObj(); if (!o) return;
   // the style boxes show (and the next object gets) the selected object's style
   const c = o.t === 'text' ? o.color : o.stroke && o.stroke !== 'none' ? o.stroke : null;
@@ -539,6 +540,12 @@ function selectAll() {
   }
   setSel(i, items); status(items.length ? `${items.length} item(s) selected` : 'Nothing to select on this page');
 }
+// the Style group of the tool bar shows only what applies: text settings, shape settings, or nothing
+function updateProps() {
+  const o = selObj(), t = S.tool;
+  $('#props').dataset.m = o ? (o.t === 'text' ? 'text' : o.stroke && o.stroke !== 'none' && !o.key ? 'shape' : 'none')
+    : t === 'text' ? 'text' : ['draw', 'line', 'arrow', 'rect', 'ellipse'].includes(t) ? 'shape' : 'none';
+}
 function setTool(t) {
   commitEdit();
   S.tool = t; viewer.dataset.tool = t;
@@ -547,6 +554,7 @@ function setTool(t) {
   const tb = [...document.querySelectorAll(`#bar2 [data-tool="${t}"]`)]; // open the tool bar that holds this tool
   if (tb.length && !tb.some(b => b.closest('.grp').dataset.g === S.group)) openGroup(tb[0].closest('.grp').dataset.g, true);
   visible.forEach(i => t === 'edit' ? ensureHints(i) : drawObjs(i));
+  updateProps();
   if (t === 'edit') status('Edit: click text to type in it, drag to move, right-click for more. Drag a box around text, images, lines and boxes to select them, then Delete removes.');
 }
 // screen point -> page point (undoes zoom and the page's extra rotation)
@@ -1022,7 +1030,7 @@ function setView(v) {
 function openGroup(g, keepTool) {
   commitEdit();
   if (g === 'combine') { g = 'organize'; $(S.pages.length ? '#fInsert' : '#fOpen').click(); }
-  const G = GROUPS.find(x => x.g === g); S.group = G ? g : ''; document.body.dataset.g = S.group; $('#bar2').hidden = !G; $('#gname').textContent = G ? G.name : '';
+  const G = GROUPS.find(x => x.g === g); S.group = G ? g : ''; document.body.dataset.g = S.group; $('#bar2').hidden = !G; $('#gname').textContent = G ? G.name : ''; if (G) { $('#gicon').style.background = G.color; $('#gicon').innerHTML = icon(G.icon); }
   document.querySelectorAll('[data-open]').forEach(b => b.classList.toggle('on', b.dataset.open === S.group));
   if (g === 'organize') document.body.classList.add('nav-open');
   if (S.group === 'comment') document.body.classList.remove('rp-closed');

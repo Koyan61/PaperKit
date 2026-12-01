@@ -58,58 +58,77 @@
   </div>
 </div>
 
+<!-- tool bar of the open tool: a ribbon of named groups; the Style group shows only what fits the current tool or selection -->
 <div id="bar2" hidden>
-  <b id="gname"></b>
+  <div id="gtitle"><i id="gicon"></i><b id="gname"></b></div>
   <div class="grp" data-g="edit">
-    <button data-tool="edit" data-i="edit" title="Click text to type in it; drag text or images to move them; Delete removes them">Edit</button>
-    <i class="sep"></i>
-    <button data-tool="text" data-i="text" title="Click on the page to add text">Add Text</button>
-    <button id="addImg" data-i="image" title="Add an image, or replace the selected one (I)">Add Image</button>
-    <i class="sep"></i>
-    <button data-tool="whiteout" data-i="whiteout" title="White box that covers content (the content stays in the file)">Whiteout</button>
-    <button data-tool="blackout" data-i="blackout" title="Black box that covers content (the content stays in the file; not a secure redaction)">Blackout</button>
+    <div class="rg" data-cap="Content">
+      <button data-tool="edit" data-i="edit" title="Click text to type in it; drag text, images or drawings to move them; Delete removes them">Edit</button>
+    </div>
+    <div class="rg" data-cap="Add">
+      <button data-tool="text" data-i="text" title="Click on the page to add text">Add Text</button>
+      <button id="addImg" data-i="image" title="Add an image, or replace the selected one (I)">Add Image</button>
+    </div>
+    <div class="rg" data-cap="Cover">
+      <button data-tool="whiteout" data-i="whiteout" title="White box that covers content (the content stays in the file)">Whiteout</button>
+      <button data-tool="blackout" data-i="blackout" title="Black box that covers content (the content stays in the file; not a secure redaction)">Blackout</button>
+    </div>
   </div>
   <div class="grp" data-g="comment">
-    <button data-tool="note" data-i="note" title="Click on the page to add a sticky note">Sticky Note</button>
-    <button data-tool="highlight" data-i="highlight" title="Drag to highlight (or select text first, then click this)">Highlight</button>
-    <button data-tool="text" data-i="text" title="Click on the page to add a text comment">Text</button>
-    <i class="sep"></i>
-    <button data-tool="draw" data-i="draw" title="Freehand pen">Draw</button>
-    <button data-tool="line" data-i="line" title="Line (Shift = 45 degree steps)">Line</button>
-    <button data-tool="arrow" data-i="arrow" title="Arrow (Shift = 45 degree steps)">Arrow</button>
-    <button data-tool="rect" data-i="rect" title="Rectangle (Shift = square)">Box</button>
-    <button data-tool="ellipse" data-i="ellipse" title="Ellipse (Shift = circle)">Ellipse</button>
+    <div class="rg" data-cap="Annotate">
+      <button data-tool="note" data-i="note" title="Click on the page to add a sticky note">Sticky Note</button>
+      <button data-tool="highlight" data-i="highlight" title="Drag to highlight (or select text first, then click this)">Highlight</button>
+      <button data-tool="text" data-i="text" title="Click on the page to add a text comment">Text</button>
+    </div>
+    <div class="rg" data-cap="Draw">
+      <button data-tool="draw" data-i="draw" title="Freehand pen">Pen</button>
+      <button data-tool="line" data-i="line" title="Line (Shift = 45 degree steps)">Line</button>
+      <button data-tool="arrow" data-i="arrow" title="Arrow (Shift = 45 degree steps)">Arrow</button>
+      <button data-tool="rect" data-i="rect" title="Rectangle (Shift = square)">Box</button>
+      <button data-tool="ellipse" data-i="ellipse" title="Ellipse (Shift = circle)">Ellipse</button>
+    </div>
   </div>
   <div class="grp" data-g="organize">
-    <button id="insert" data-i="insert" title="Insert pages from other PDFs after the current page (Ctrl+Shift+I)">Insert</button>
-    <button id="blank" data-i="blank" title="Insert a blank page after the current page">Blank Page</button>
-    <i class="sep"></i>
-    <button id="rotl" data-i="rotl" title="Rotate selected pages left (Ctrl+Shift+-)">Rotate Left</button>
-    <button id="rotr" data-i="rotr" title="Rotate selected pages right (Ctrl+Shift++)">Rotate Right</button>
-    <i class="sep"></i>
-    <button id="extract" data-i="extract" title="Save the selected pages as a new PDF">Extract</button>
-    <button id="png" data-i="png" title="Export the selected pages as PNG images">Export PNG</button>
-    <i class="sep"></i>
-    <button id="del" data-i="trash" title="Delete selected pages (Delete in the thumbnails, or Ctrl+Shift+D)">Delete</button>
+    <div class="rg" data-cap="Insert">
+      <button id="insert" data-i="insert" title="Insert pages from other PDFs after the current page (Ctrl+Shift+I)">From PDF</button>
+      <button id="blank" data-i="blank" title="Insert a blank page after the current page">Blank Page</button>
+    </div>
+    <div class="rg" data-cap="Rotate">
+      <button id="rotl" data-i="rotl" title="Rotate selected pages left (Ctrl+Shift+-)">Left</button>
+      <button id="rotr" data-i="rotr" title="Rotate selected pages right (Ctrl+Shift++)">Right</button>
+    </div>
+    <div class="rg" data-cap="Export">
+      <button id="extract" data-i="extract" title="Save the selected pages as a new PDF">Extract</button>
+      <button id="png" data-i="png" title="Export the selected pages as PNG images">As PNG</button>
+    </div>
+    <div class="rg" data-cap="Remove">
+      <button id="del" data-i="trash" title="Delete selected pages (Delete in the thumbnails, or Ctrl+Shift+D)">Delete</button>
+    </div>
   </div>
   <div class="grp" data-g="fill">
-    <button data-tool="text" data-i="text" title="Click on the page to add text">Add Text</button>
-    <button id="sign" data-i="sign" title="Draw or load a signature (S)">Sign</button>
+    <div class="rg" data-cap="Fill">
+      <button data-tool="text" data-i="text" title="Click on the page to add text">Add Text</button>
+    </div>
+    <div class="rg" data-cap="Sign">
+      <button id="sign" data-i="sign" title="Draw or load a signature (S)">Signature</button>
+    </div>
   </div>
   <div class="grp" data-g="scan">
-    <button id="ocr" data-i="ocr" title="Recognise text on the selected pages. Needs internet to load the engine.">Recognize Text</button>
-    <select id="ocrLang" title="OCR language">
-      <option value="eng+tur">English + Turkish</option><option value="eng">English</option><option value="tur">Turkish</option>
-      <option value="deu">German</option><option value="fra">French</option><option value="spa">Spanish</option>
-    </select>
+    <div class="rg" data-cap="Recognize text">
+      <button id="ocr" data-i="ocr" title="Recognise text on the selected pages. Needs internet to load the engine.">Run OCR</button>
+      <div class="pf"><select id="ocrLang" title="OCR language">
+        <option value="eng+tur">English + Turkish</option><option value="eng">English</option><option value="tur">Turkish</option>
+        <option value="deu">German</option><option value="fra">French</option><option value="spa">Spanish</option>
+      </select><span>Language</span></div>
+    </div>
+  </div>
+  <div id="props" class="rg" data-cap="Style" data-m="none">
+    <label class="pf" title="Colour of the next or the selected object"><input id="color" type="color" value="#e11d48"><span>Colour</span></label>
+    <label class="pf w" title="Line width"><input id="sw" type="number" min="0.5" max="30" step="0.5" value="2"><span>Width</span></label>
+    <div class="pf t" title="Font and its style"><div class="frow"><select id="font"><option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option></select></div><span>Font</span></div>
+    <label class="pf t" title="Text size"><input id="size" type="number" min="4" max="200" value="14"><span>Size</span></label>
   </div>
   <span class="sp"></span>
-  <div id="props">
-    <label title="Colour of the next or the selected object">Colour <input id="color" type="color" value="#e11d48"></label>
-    <label title="Line width">Width <input id="sw" type="number" min="0.5" max="30" step="0.5" value="2"></label>
-    <label title="Text size">Size <input id="size" type="number" min="4" max="200" value="14"></label>
-    <label title="Font">Font <select id="font"><option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option></select></label>
-  </div>
   <button id="gclose" data-i="close" title="Close this tool (Esc)">Close</button>
 </div>
 

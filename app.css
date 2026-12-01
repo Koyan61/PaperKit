@@ -49,14 +49,25 @@ label { display: inline-flex; align-items: center; gap: 5px; color: var(--mut); 
 #q { width: 170px; height: 28px; }
 #zsel { width: 96px; margin: 0 3px; }
 
-/* tool bar of the open tool */
-#bar2 { display: flex; align-items: center; gap: 4px; min-height: 42px; padding: 4px 10px; background: var(--bar2); border-bottom: 1px solid var(--line); flex: none; flex-wrap: wrap; }
-#gname { font-size: 14px; margin-right: 14px; }
-.grp { display: none; align-items: center; gap: 2px; flex-wrap: wrap; }
+/* tool bar of the open tool: a ribbon of named groups */
+#bar2 { display: flex; align-items: stretch; gap: 8px; padding: 6px 10px; background: var(--bar2); border-bottom: 1px solid var(--line); flex: none; flex-wrap: wrap; }
+#gtitle { display: flex; align-items: center; gap: 9px; padding: 0 8px 0 2px; }
+#gicon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; color: #fff; flex: none; }
+#gicon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#gname { font-size: 15px; white-space: nowrap; }
+.grp { display: none; align-items: stretch; gap: 8px; flex-wrap: wrap; }
 body[data-g=edit] .grp[data-g=edit], body[data-g=comment] .grp[data-g=comment], body[data-g=organize] .grp[data-g=organize], body[data-g=fill] .grp[data-g=fill], body[data-g=scan] .grp[data-g=scan] { display: flex; }
-#props { display: flex; align-items: center; gap: 10px; margin-right: 8px; }
+/* one group: its buttons, and its name underneath */
+.rg { display: flex; align-items: center; gap: 2px; position: relative; padding: 4px 6px 17px; background: var(--bar); border: 1px solid var(--line); border-radius: 7px; }
+.rg::after { content: attr(data-cap); position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); pointer-events: none; }
+.rg > button { flex-direction: column; gap: 2px; height: 44px; min-width: 52px; padding: 3px 7px 2px; font-size: 11px; }
+.rg > button svg { width: 20px; height: 20px; }
+.pf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 44px; padding: 0 5px; font-size: 11px; color: var(--ink); }
+.frow { display: flex; gap: 4px; }
+#props[data-m=none] { display: none; }
+#props[data-m=shape] .t, #props[data-m=text] .w { display: none; }
 body[data-g=organize] #props, body[data-g=scan] #props { display: none; }
-#gclose { border-color: var(--field-line); background: var(--field); }
+#gclose { align-self: center; flex-direction: column; gap: 2px; height: 44px; min-width: 52px; font-size: 11px; }
 body:not([data-view=doc]) #bar1, body:not([data-view=doc]) #bar2 { display: none; }
 
 /* panes */
