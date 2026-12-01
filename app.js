@@ -28,16 +28,27 @@ const ICONS = {
   insert: P('M6 3h8l5 5v13H6z M14 3v5h5 M12 11v6 M9 14h6'), blank: P('M6 3h8l5 5v13H6z M14 3v5h5'),
   rotl: P('M4 5v5h5 M4.5 10A8 8 0 1 1 6 17'), rotr: P('M20 5v5h-5 M19.5 10A8 8 0 1 0 18 17'),
   trash: P('M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6'), extract: P('M6 3h8l5 5v13H6z M9 14h6 M13 11l3 3-3 3'),
-  png: P('M12 3v11 M8 10l4 4 4-4 M4 18v3h16v-3'), close: P('M5 5l14 14 M19 5L5 19'), check: P('M4 12l5 5L20 6'),
+  png: P('M12 3v11 M8 10l4 4 4-4 M4 18v3h16v-3'), up: P('M12 19V5 M6 11l6-6 6 6'), down: P('M12 5v14 M6 13l6 6 6-6'),
+  home: P('M3 11l9-8 9 8 M5 10v10h5v-6h4v6h5V10'), tools: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+  help: '<circle cx="12" cy="12" r="9"/>' + P('M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7 M12 17v.2'),
+  hand: P('M8 13V6a1.5 1.5 0 0 1 3 0v5 M11 11V4.5a1.5 1.5 0 0 1 3 0V11 M14 11V6.5a1.5 1.5 0 0 1 3 0V15c0 3.5-2.5 6-6 6-3 0-4.5-1.5-6-4l-2-3.5a1.4 1.4 0 0 1 2.4-1.4L8 14'),
+  pages: '<rect x="5" y="3" width="10" height="13" rx="1"/>' + P('M9 19v2h10V8h-2'), close: P('M5 5l14 14 M19 5L5 19'), check: P('M4 12l5 5L20 6'),
 };
 document.querySelectorAll('[data-i]').forEach(b => b.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24">${ICONS[b.dataset.i]}</svg>`));
 
 // ---------- state ----------
 const S = { sources: [], pages: [], zoom: 1.2, tool: 'select', sel: null, selPages: new Set(), cur: 0, undo: [], redo: [],
   color: $('#color').value, sw: $('#sw').value, size: $('#size').value, font: $('#font').value, dirty: false, name: 'document.pdf', hits: [], hit: -1, q: '' };
-let V = []; // one view per page: { wrap, inner, canvas, text, forms, svg, done, hints }
+let V = []; // one view per page: { wrap, inner, canvas, text, forms, svg, z (zoom it was drawn at, null = not drawn), task, hints, formsDone }
 const viewer = $('#viewer'), thumbs = $('#thumbs');
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+// remembered between visits: zoom and the drawing style
+const savePrefs = () => { try { localStorage.paperkit = JSON.stringify({ zoom: S.zoom, color: S.color, sw: S.sw, size: S.size, font: S.font }); } catch (e) {} };
+try {
+  const pr = JSON.parse(localStorage.paperkit || '{}');
+  for (const id of ['color', 'sw', 'size', 'font']) if (pr[id] != null) { $('#' + id).value = pr[id]; S[id] = $('#' + id).value; }
+  if (pr.zoom) S.zoom = clamp(+pr.zoom, 0.25, 5);
+} catch (e) {}
 
 const b64 = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
 const FONTS = { sans: 'PKSans', serif: 'PKSerif', mono: 'PKMono' }, fontBytes = {};
@@ -60,7 +71,7 @@ function restore(st) {
   const same = st.pages.length === S.pages.length && st.pages.every((p, i) => { const q = S.pages[i]; return p.src === q.src && p.n === q.n && p.rot === q.rot && p.ocr === q.ocr; })
     && JSON.stringify(st.forms) === JSON.stringify(S.sources.map(s => s.form));
   S.pages = st.pages; st.forms.forEach((f, i) => S.sources[i].form = f); S.sel = null; S.selPages.clear();
-  if (same) { V.forEach((v, i) => drawObjs(i)); updateUI(); } else build(viewer.scrollTop);
+  if (same) { visible.forEach(drawObjs); updateUI(); } else build(viewer.scrollTop);
 }
 function undo() { commitEdit(); if (!S.undo.length) return; S.redo.push(snapshot()); restore(S.undo.pop()); }
 function redo() { commitEdit(); if (!S.redo.length) return; S.undo.push(snapshot()); restore(S.redo.pop()); }
@@ -80,10 +91,10 @@ async function addSource(bytes, name) {
 const pageProxy = p => S.sources[p.src].pdf.getPage(p.n);
 async function openBytes(bytes, name) {
   status('Opening ' + name + '…');
-  S.sources = []; lineCache.clear(); imgCache.clear();
+  S.sources = []; lineCache.clear(); imgCache.clear(); thumbCache.clear();
   S.pages = await addSource(bytes, name);
   Object.assign(S, { name, undo: [], redo: [], sel: null, cur: 0, dirty: false, hits: [], hit: -1 }); S.selPages.clear();
-  build(0); status(`${name} - ${S.pages.length} page${S.pages.length === 1 ? '' : 's'}`);
+  build(0); setView('doc'); status(`${name} - ${S.pages.length} page${S.pages.length === 1 ? '' : 's'}`);
 }
 async function openFile(f) {
   if (S.dirty && !confirm('Discard unsaved changes?')) return;
@@ -97,67 +108,104 @@ async function insertFiles(files) {
 }
 
 // ---------- page views ----------
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) renderPage(+e.target.dataset.i); }), { root: viewer, rootMargin: '500px' });
+const visible = new Set(), thumbCache = new Map();
+const io = new IntersectionObserver(es => es.forEach(e => {
+  const i = +e.target.dataset.i, v = V[i]; if (!v || v.wrap !== e.target) return;
+  if (e.isIntersecting) { visible.add(i); renderPage(i); }
+  else { visible.delete(i); if (v.task) { v.task.cancel(); v.task = null; } v.canvas.width = v.canvas.height = 0; v.z = null; } // pages far from view give their memory back
+}), { root: viewer, rootMargin: '800px' });
 const tio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { tio.unobserve(e.target); renderThumb(+e.target.dataset.i, e.target); } }), { root: thumbs, rootMargin: '300px' });
 const rotW = p => p.rot % 180 ? p.h : p.w, rotH = p => p.rot % 180 ? p.w : p.h;
 
+function layout(v, p) { // sizes only; the SVG, text and form layers scale by themselves
+  const z = S.zoom; v.wrap.style.width = rotW(p) * z + 'px'; v.wrap.style.height = rotH(p) * z + 'px';
+  Object.assign(v.inner.style, { width: p.w * z + 'px', height: p.h * z + 'px', left: (rotW(p) - p.w) * z / 2 + 'px', top: (rotH(p) - p.h) * z / 2 + 'px', transform: `rotate(${p.rot}deg)` });
+  v.inner.style.setProperty('--scale-factor', z);
+}
 function build(scrollTop) {
   commitEdit();
-  io.disconnect(); tio.disconnect(); viewer.replaceChildren(); thumbs.replaceChildren(); V = [];
-  $('#empty').hidden = S.pages.length > 0;
+  V.forEach(v => { if (v.task) v.task.cancel(); });
+  io.disconnect(); tio.disconnect(); visible.clear(); viewer.replaceChildren(); thumbs.replaceChildren(); V = [];
+  if (!S.pages.length) setView('home');
   S.cur = clamp(S.cur, 0, Math.max(0, S.pages.length - 1));
-  const z = S.zoom;
+  const vf = document.createDocumentFragment(), tf = document.createDocumentFragment();
   S.pages.forEach((p, i) => {
-    const wrap = h('div', 'page', viewer); wrap.dataset.i = i; wrap.style.width = rotW(p) * z + 'px'; wrap.style.height = rotH(p) * z + 'px';
-    const inner = h('div', 'inner', wrap);
-    Object.assign(inner.style, { width: p.w * z + 'px', height: p.h * z + 'px', left: (rotW(p) - p.w) * z / 2 + 'px', top: (rotH(p) - p.h) * z / 2 + 'px', transform: `rotate(${p.rot}deg)` });
-    const canvas = h('canvas', '', inner), text = h('div', 'textLayer', inner), forms = h('div', 'forms', inner);
+    const wrap = h('div', 'page', vf); wrap.dataset.i = i;
+    const inner = h('div', 'inner', wrap), canvas = h('canvas', '', inner), text = h('div', 'textLayer', inner), forms = h('div', 'forms', inner);
     const svg = sv('svg', { viewBox: `0 0 ${p.w} ${p.h}`, class: 'ov' }); inner.append(svg);
-    V.push({ wrap, inner, canvas, text, forms, svg, done: false, hints: null }); io.observe(wrap);
-    const t = h('div', 'thumb', thumbs); t.dataset.i = i; t.draggable = true;
-    const c = h('canvas', '', t); c.width = 220; c.height = Math.round(220 * rotH(p) / rotW(p)); h('div', '', t).textContent = i + 1; tio.observe(t);
+    const v = { wrap, inner, canvas, text, forms, svg, z: null, task: null, hints: null, formsDone: false }; layout(v, p); V.push(v);
+    const t = h('div', 'thumb', tf); t.dataset.i = i; t.draggable = true;
+    const c = h('canvas', '', t); c.width = 220; c.height = Math.round(220 * rotH(p) / rotW(p)); h('div', '', t).textContent = i + 1;
   });
+  viewer.append(vf); thumbs.append(tf);
+  V.forEach(v => io.observe(v.wrap)); [...thumbs.children].forEach(t => tio.observe(t));
   if (scrollTop != null) viewer.scrollTop = scrollTop; else if (V[S.cur]) viewer.scrollTop = V[S.cur].wrap.offsetTop - 12;
   updateUI();
 }
 
 async function renderPage(i) {
-  const p = S.pages[i], v = V[i]; if (!v || v.done) return; v.done = true;
-  let sc = S.zoom * (window.devicePixelRatio || 1); sc = Math.min(sc, Math.sqrt(16e6 / (p.w * p.h)));
-  const c = v.canvas, ctx = c.getContext('2d'); c.width = Math.round(p.w * sc); c.height = Math.round(p.h * sc);
+  const p = S.pages[i], v = V[i]; if (!v || v.z === S.zoom) return; const z = v.z = S.zoom;
+  if (v.task) { v.task.cancel(); v.task = null; }
+  let sc = z * (window.devicePixelRatio || 1); sc = Math.min(sc, Math.sqrt(16e6 / (p.w * p.h)));
+  // draw into a new canvas and swap it in when ready: the old picture stays (stretched) meanwhile, so zooming never flashes white
+  const c = document.createElement('canvas'), ctx = c.getContext('2d'); c.width = Math.round(p.w * sc); c.height = Math.round(p.h * sc);
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  const stale = () => V[i] !== v || v.z !== z;
   if (p.src != null) try {
-    const pg = await pageProxy(p);
-    await pg.render({ canvasContext: ctx, viewport: pg.getViewport({ scale: c.width / p.w }), annotationMode: 2 }).promise;
-    if (V[i] !== v) return;
-    v.text.style.setProperty('--scale-factor', S.zoom);
-    pdfjsLib.renderTextLayer({ textContentSource: await pg.getTextContent(), container: v.text, viewport: pg.getViewport({ scale: S.zoom }), textDivs: [] });
-    await renderForms(i, v, pg);
-  } catch (e) { console.warn(e); }
-  if (V[i] !== v) return;
+    const pg = await pageProxy(p); if (stale()) return;
+    v.task = pg.render({ canvasContext: ctx, viewport: pg.getViewport({ scale: c.width / p.w }), annotationMode: 2 });
+    await v.task.promise; v.task = null; if (stale()) return;
+    v.canvas.replaceWith(c); v.canvas = c;
+    const tc = await pg.getTextContent(); if (stale()) return;
+    v.text.replaceChildren(); pdfjsLib.renderTextLayer({ textContentSource: tc, container: v.text, viewport: pg.getViewport({ scale: z }), textDivs: [] });
+    if (!v.formsDone) { v.formsDone = true; await renderForms(i, v, pg); }
+  } catch (e) { if (e && e.name === 'RenderingCancelledException') return; console.warn(e); }
+  else { v.canvas.replaceWith(c); v.canvas = c; }
+  if (stale()) return;
   if (S.tool === 'edit') ensureHints(i); else drawObjs(i);
 }
 async function renderThumb(i, t) {
   const p = S.pages[i], c = t.firstChild, ctx = c.getContext('2d'); if (!p) return;
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); if (p.src == null) return;
-  try { const pg = await pageProxy(p); await pg.render({ canvasContext: ctx, viewport: pg.getViewport({ scale: c.width / rotW(p), rotation: (p.base + p.rot) % 360 }) }).promise; } catch (e) { console.warn(e); }
+  const key = p.src + ':' + p.n + ':' + p.rot, old = thumbCache.get(key); if (old) { ctx.drawImage(old, 0, 0); return; } // page tools rebuild the list; pictures are reused
+  try { const pg = await pageProxy(p); await pg.render({ canvasContext: ctx, viewport: pg.getViewport({ scale: c.width / rotW(p), rotation: (p.base + p.rot) % 360 }) }).promise; thumbCache.set(key, c); } catch (e) { console.warn(e); }
 }
 
 function updateUI() {
   $('#pcount').textContent = '/ ' + S.pages.length; $('#pnum').value = S.pages.length ? S.cur + 1 : 0; $('#pnum').max = S.pages.length;
-  $('#zval').textContent = Math.round(S.zoom * 100) + '%';
+  $('#zval').textContent = Math.round(S.zoom * 100) + '%'; $('#zsel').value = '';
+  $('#tabDoc').hidden = !S.pages.length; $('#tabDoc span').textContent = S.name;
   $('#undo').disabled = !S.undo.length; $('#redo').disabled = !S.redo.length;
   [...thumbs.children].forEach((t, i) => { t.classList.toggle('cur', i === S.cur); t.classList.toggle('sel', S.selPages.has(i)); });
   document.title = (S.dirty ? '* ' : '') + (S.pages.length ? S.name + ' - ' : '') + 'PaperKit';
 }
 function setCur(i) { if (i === S.cur) return; S.cur = i; updateUI(); const t = thumbs.children[i]; if (t) t.scrollIntoView({ block: 'nearest' }); }
 function goPage(i) { if (!V.length) return; i = clamp(i, 0, V.length - 1); viewer.scrollTop = V[i].wrap.offsetTop - 12; setCur(i); }
-function setZoom(z) { z = clamp(z, 0.25, 5); const r = z / S.zoom; S.zoom = z; build(viewer.scrollTop * r); }
+let zoomTimer = 0;
+// zoom keeps the point under (cx, cy) in place; pages are resized at once and redrawn sharp a moment later
+function setZoom(z, cx, cy) {
+  z = clamp(z, 0.25, 5); if (Math.abs(z - S.zoom) < 1e-4) return;
+  if (!V.length) { S.zoom = z; updateUI(); savePrefs(); return; }
+  commitEdit();
+  const r = viewer.getBoundingClientRect(); if (cx == null) { cx = r.left + r.width / 2; cy = r.top + r.height / 3; }
+  const el = document.elementFromPoint(cx, cy), w = (el && el.closest('.page')) || V[S.cur].wrap, a = w.getBoundingClientRect(), fx = (cx - a.left) / a.width, fy = (cy - a.top) / a.height;
+  S.zoom = z; V.forEach((v, i) => layout(v, S.pages[i]));
+  const b = w.getBoundingClientRect(); viewer.scrollLeft += b.left + fx * b.width - cx; viewer.scrollTop += b.top + fy * b.height - cy;
+  updateUI(); savePrefs(); clearTimeout(zoomTimer); zoomTimer = setTimeout(() => visible.forEach(renderPage), 140);
+}
+function fitWidth() { const p = S.pages[S.cur]; if (p) setZoom((viewer.clientWidth - 40) / rotW(p)); }
+function fitPage() { const p = S.pages[S.cur]; if (p) { setZoom(Math.min((viewer.clientWidth - 40) / rotW(p), (viewer.clientHeight - 30) / rotH(p))); goPage(S.cur); } }
 const pagesSel = () => S.selPages.size ? [...S.selPages].sort((a, b) => a - b) : (S.pages.length ? [S.cur] : []);
+let scrollRaf = 0;
 viewer.addEventListener('scroll', () => {
-  const y = viewer.scrollTop + viewer.clientHeight / 3;
-  for (let i = 0; i < V.length; i++) { const w = V[i].wrap; if (w.offsetTop + w.offsetHeight > y) { setCur(i); break; } }
-});
+  if (scrollRaf) return;
+  scrollRaf = requestAnimationFrame(() => { // once per frame, binary search for the page at the upper third of the view
+    scrollRaf = 0; if (!V.length) return; const y = viewer.scrollTop + viewer.clientHeight / 3; let lo = 0, hi = V.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1, w = V[m].wrap; if (w.offsetTop + w.offsetHeight > y) hi = m; else lo = m + 1; }
+    setCur(lo);
+  });
+}, { passive: true });
+viewer.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setZoom(S.zoom * Math.exp(-e.deltaY * 0.0018), e.clientX, e.clientY); } }, { passive: false });
 
 // ---------- existing content: text lines and images ----------
 const lineCache = new Map(), imgCache = new Map();
@@ -282,25 +330,39 @@ function drawObjs(i) {
     g.querySelectorAll('.obj').forEach(e => { if (!p.objs[e.dataset.k].key) g.append(e); }); // added objects stay clickable above the hints
   }
   S.hits.forEach((ht, n) => { if (ht.pi === i) g.append(sv('rect', { x: ht.x, y: ht.y, width: ht.w, height: ht.h, class: 'hit' + (n === S.hit ? ' cur' : '') })); });
-  if (S.sel && S.sel.pi === i) {
-    const e = g.querySelector(`[data-k="${S.sel.k}"]`), o = p.objs[S.sel.k];
-    if (e && o && !o.editing) {
-      const b = e.getBBox(); g.append(sv('rect', { x: b.x - 2, y: b.y - 2, width: b.width + 4, height: b.height + 4, class: 'selbox' }));
-      if (o.t !== 'ink' && o.t !== 'note') { const hx = o.t === 'line' ? o.x2 : b.x + b.width + 2, hy = o.t === 'line' ? o.y2 : b.y + b.height + 2; g.append(sv('circle', { cx: hx, cy: hy, r: 4 / S.zoom + 1.5, class: 'handle' })); }
-    }
-  }
+  drawSel(i);
+}
+function drawSel(i) {
+  const v = V[i], p = S.pages[i]; if (!v || !p) return; const g = v.svg; g.querySelectorAll('.selbox, .handle').forEach(e => e.remove());
+  if (!S.sel || S.sel.pi !== i) return;
+  const e = g.querySelector(`.obj[data-k="${S.sel.k}"]`), o = p.objs[S.sel.k]; if (!e || !o || o.editing) return;
+  const b = e.getBBox(); g.append(sv('rect', { x: b.x - 2, y: b.y - 2, width: b.width + 4, height: b.height + 4, class: 'selbox' }));
+  if (o.t !== 'ink' && o.t !== 'note') { const hx = o.t === 'line' ? o.x2 : b.x + b.width + 2, hy = o.t === 'line' ? o.y2 : b.y + b.height + 2; g.append(sv('circle', { cx: hx, cy: hy, r: 4 / S.zoom + 1.5, class: 'handle' })); }
+}
+// redraw one object only (dragging, nudging): no page redraw, and an image is moved instead of decoded again
+function refreshObj(i, o) {
+  const v = V[i], k = S.pages[i].objs.indexOf(o), old = v && v.svg.querySelector(`.obj[data-k="${k}"]`); if (!old) return drawObjs(i);
+  if (o.t === 'image') { old.setAttribute('x', o.x); old.setAttribute('y', o.y); old.setAttribute('width', o.w); old.setAttribute('height', o.h); }
+  else { const e = objEl(o); e.classList.add('obj'); e.dataset.k = k; old.replaceWith(e); }
+  drawSel(i);
 }
 const selObj = () => S.sel && S.pages[S.sel.pi] && S.pages[S.sel.pi].objs[S.sel.k];
 function select(pi, k) {
   const old = S.sel; S.sel = pi == null ? null : { pi, k };
-  if (old) drawObjs(old.pi); if (S.sel && !(old && old.pi === pi)) drawObjs(pi); else if (S.sel) drawObjs(pi);
-  const o = selObj(); if (o && o.t === 'text') { $('#size').value = Math.round(o.size * 10) / 10; $('#font').value = o.font; }
+  if (old) drawSel(old.pi); if (S.sel && !(old && old.pi === pi)) drawSel(pi);
+  const o = selObj(); if (!o) return;
+  // the style boxes show (and the next object gets) the selected object's style
+  const c = o.t === 'text' ? o.color : o.stroke && o.stroke !== 'none' ? o.stroke : null;
+  if (c) $('#color').value = S.color = c; if (o.sw) $('#sw').value = S.sw = o.sw;
+  if (o.t === 'text') { $('#size').value = S.size = Math.round(o.size * 10) / 10; $('#font').value = S.font = o.font; }
 }
 function setTool(t) {
   commitEdit();
   S.tool = t; viewer.dataset.tool = t;
   document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
-  V.forEach((v, i) => { if (v.done) t === 'edit' ? ensureHints(i) : drawObjs(i); });
+  const tb = [...document.querySelectorAll(`#bar2 [data-tool="${t}"]`)]; // open the tool bar that holds this tool
+  if (tb.length && !tb.some(b => b.closest('.grp').dataset.g === S.group)) openGroup(tb[0].closest('.grp').dataset.g, true);
+  visible.forEach(i => t === 'edit' ? ensureHints(i) : drawObjs(i));
   if (t === 'edit') status('Click a line of text or an image to change it. The original is covered, not removed from the file.');
 }
 // screen point -> page point (undoes zoom and the page's extra rotation)
@@ -329,24 +391,35 @@ function editText(i, k) {
   activeEdit = done; // closed by a click outside it (see the pointerdown handlers), Esc or Ctrl+Enter, not by blur: blur also fires while the box is still opening
   ta.onkeydown = e => { if (e.key === 'Escape') done(true); else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) done(false); };
   const focus = () => { if (!fin && document.activeElement !== ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }; // caret at the end, so typing adds to the line instead of wiping it
+  const opened = performance.now(); ta.onblur = () => { if (!fin && performance.now() - opened < 400) setTimeout(focus, 0); }; // nothing may take the focus away while the box is opening
   focus(); setTimeout(focus, 0);
 }
 
 // ---------- pointer tools ----------
-let drag = null, lastDown = null;
+let drag = null, lastDown = null, pending = null, pan = null, dragRaf = 0;
+const moveObj = (o, orig, dx, dy) => {
+  if (o.t === 'line') { o.x1 = orig.x1 + dx; o.y1 = orig.y1 + dy; o.x2 = orig.x2 + dx; o.y2 = orig.y2 + dy; }
+  else if (o.t === 'ink') o.pts = orig.pts.map((v, n) => v + (n % 2 ? dy : dx)); else { o.x = orig.x + dx; o.y = orig.y + dy; }
+};
+function openObj(i, o) { const k = S.pages[i].objs.indexOf(o); if (k < 0) return; if (o.t === 'text') { select(i, k); editText(i, k); } else if (o.t === 'note') editNote(i, o); }
 viewer.addEventListener('pointerdown', e => {
-  if (e.button !== 0 || e.target.closest('.ted, .forms')) return;
+  if (e.target.closest('.ted, .forms')) return;
+  if (e.button === 1 || (e.button === 0 && S.tool === 'hand')) { commitEdit(); pan = { x: e.clientX, y: e.clientY, l: viewer.scrollLeft, t: viewer.scrollTop }; viewer.classList.add('panning'); e.preventDefault(); return; }
+  if (e.button !== 0) return;
   const wrap = e.target.closest('.page'); if (!wrap) { commitEdit(); return; }
   const i = +wrap.dataset.i, p = S.pages[i], pt = toPt(e, i), col = S.color, w = +S.sw || 1;
   // read what was hit before closing an open text editor: closing redraws the page and can remove an empty text object
   const hd = e.target.closest('.handle'), oe = e.target.closest('.obj'), ht = e.target.closest('.hint'), hit = oe ? p.objs[+oe.dataset.k] : null;
-  const wasEditing = hit && hit.editing; commitEdit(); setCur(i);
+  const hints = V[i].hints, line = ht && hints && ht.dataset.kind === 'line' ? hints.lines[+ht.dataset.n] : null, img = ht && hints && ht.dataset.kind === 'img' ? hints.imgs[+ht.dataset.n] : null;
+  commitEdit(); setCur(i);
   const k = hit ? p.objs.indexOf(hit) : -1, t = S.tool;
+  // Text boxes are opened by `pending`, which runs after the mouse button is released (see endPointer).
+  // A box opened while the button is still down loses the focus again on release.
   if (t === 'edit') {
     e.preventDefault();
-    if (k >= 0 && hit.t === 'text') { select(i, k); editText(i, k); }
+    if (k >= 0 && hit.t === 'text') pending = () => openObj(i, hit);
     else if (k >= 0) { setTool('select'); select(i, k); }
-    else if (ht && V[i].hints) { const n = +ht.dataset.n; if (ht.dataset.kind === 'line') convertLine(i, V[i].hints.lines[n]); else convertImage(i, V[i].hints.imgs[n]).catch(fail); }
+    else if (line) pending = () => convertLine(i, line); else if (img) convertImage(i, img).catch(fail);
     return;
   }
   if (t === 'select') {
@@ -354,47 +427,60 @@ viewer.addEventListener('pointerdown', e => {
     e.preventDefault(); // also keeps the browser from starting a text selection while dragging
     if (k >= 0) select(i, k);
     const o = selObj(); if (!o) return;
-    // own double-click check: selecting redraws the page, so the browser's dblclick event loses its target
     const now = performance.now(), dbl = !hd && lastDown && lastDown.o === o && now - lastDown.t < 450; lastDown = { o, t: now };
-    if (dbl && !wasEditing) { lastDown = null; if (o.t === 'text') editText(i, k); else if (o.t === 'note') editNote(i, o); return; }
+    if (dbl) { lastDown = null; pending = () => openObj(i, o); return; }
     drag = { i, o, mode: hd ? 'size' : 'move', sx: pt.x, sy: pt.y, orig: cl(o), moved: false }; return;
   }
   e.preventDefault();
-  if (t === 'text') { snap(); p.objs.push({ t: 'text', x: pt.x, y: pt.y, size: +S.size || 14, color: col, font: S.font, text: '' }); setTool('select'); select(i, p.objs.length - 1); editText(i, p.objs.length - 1); return; }
-  if (t === 'note') { const txt = prompt('Note text:'); if (txt) { snap(); p.objs.push({ t: 'note', x: pt.x - 9, y: pt.y - 9, text: txt }); drawObjs(i); } return; }
+  if (t === 'text') { pending = () => { snap(); p.objs.push({ t: 'text', x: pt.x, y: pt.y, size: +S.size || 14, color: col, font: S.font, text: '' }); setTool('select'); select(i, p.objs.length - 1); drawObjs(i); editText(i, p.objs.length - 1); }; return; }
+  if (t === 'note') { pending = () => { const txt = prompt('Note text:'); if (txt) { snap(); p.objs.push({ t: 'note', x: pt.x - 9, y: pt.y - 9, text: txt }); drawObjs(i); } }; return; }
   const box = extra => ({ t: 'rect', x: pt.x, y: pt.y, w: 0, h: 0, fill: 'none', stroke: 'none', sw: 0, ...extra });
   const o = t === 'draw' ? { t: 'ink', pts: [pt.x, pt.y], stroke: col, sw: w }
     : t === 'line' || t === 'arrow' ? { t: 'line', x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y, stroke: col, sw: w, arrow: t === 'arrow' }
     : t === 'rect' ? box({ stroke: col, sw: w }) : t === 'ellipse' ? box({ t: 'ellipse', stroke: col, sw: w })
     : t === 'highlight' ? box({ fill: '#ffe600', op: 0.4, blend: 1 }) : box({ fill: t === 'blackout' ? '#000000' : '#ffffff' });
-  snap(); p.objs.push(o); drag = { i, o, mode: 'new', sx: pt.x, sy: pt.y };
+  snap(); p.objs.push(o); drawObjs(i); drag = { i, o, mode: 'new', sx: pt.x, sy: pt.y };
 });
 addEventListener('pointermove', e => {
+  if (pan) { viewer.scrollLeft = pan.l - (e.clientX - pan.x); viewer.scrollTop = pan.t - (e.clientY - pan.y); return; }
   if (!drag) return;
-  const { i, o, orig, sx, sy } = drag, pt = toPt(e, i), dx = pt.x - sx, dy = pt.y - sy;
+  const { i, o, orig, sx, sy } = drag, pt = toPt(e, i); let dx = pt.x - sx, dy = pt.y - sy;
   if (drag.mode === 'new') {
-    if (o.t === 'ink') o.pts.push(pt.x, pt.y); else if (o.t === 'line') { o.x2 = pt.x; o.y2 = pt.y; }
-    else { o.x = Math.min(sx, pt.x); o.y = Math.min(sy, pt.y); o.w = Math.abs(dx); o.h = Math.abs(dy); }
+    if (o.t === 'ink') { // every sampled point of the stroke, not just one per frame
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!evs.length) evs.push(e);
+      for (const ce of evs) { const q = toPt(ce, i), n = o.pts.length; if (Math.hypot(q.x - o.pts[n - 2], q.y - o.pts[n - 1]) > 0.6) o.pts.push(q.x, q.y); }
+    } else if (o.t === 'line') {
+      if (e.shiftKey) { const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4, d = Math.hypot(dx, dy); dx = d * Math.cos(a); dy = d * Math.sin(a); }
+      o.x2 = sx + dx; o.y2 = sy + dy;
+    } else {
+      if (e.shiftKey) { const m = Math.max(Math.abs(dx), Math.abs(dy)); dx = m * (dx < 0 ? -1 : 1); dy = m * (dy < 0 ? -1 : 1); }
+      o.x = Math.min(sx, sx + dx); o.y = Math.min(sy, sy + dy); o.w = Math.abs(dx); o.h = Math.abs(dy);
+    }
   } else {
     if (!drag.moved) { if (Math.abs(dx) + Math.abs(dy) < 1) return; snap(); drag.moved = true; }
-    if (drag.mode === 'move') {
-      if (o.t === 'line') { o.x1 = orig.x1 + dx; o.y1 = orig.y1 + dy; o.x2 = orig.x2 + dx; o.y2 = orig.y2 + dy; }
-      else if (o.t === 'ink') o.pts = orig.pts.map((v, n) => v + (n % 2 ? dy : dx)); else { o.x = orig.x + dx; o.y = orig.y + dy; }
-    } else if (o.t === 'line') { o.x2 = orig.x2 + dx; o.y2 = orig.y2 + dy; }
+    if (drag.mode === 'move') moveObj(o, orig, dx, dy);
+    else if (o.t === 'line') { o.x2 = orig.x2 + dx; o.y2 = orig.y2 + dy; }
     else if (o.t === 'text') { o.size = Math.max(4, Math.round((orig.size + dy * 0.5) * 2) / 2); $('#size').value = o.size; }
     else if (o.t === 'image') { o.w = Math.max(8, orig.w + dx); o.h = o.w * orig.h / orig.w; }
     else { o.w = Math.max(2, orig.w + dx); o.h = Math.max(2, orig.h + dy); }
   }
-  drawObjs(i);
+  if (!dragRaf) dragRaf = requestAnimationFrame(() => { dragRaf = 0; if (drag) refreshObj(drag.i, drag.o); }); // at most one redraw per frame
 });
+function endPointer(cancelled) {
+  if (pan) { pan = null; viewer.classList.remove('panning'); }
+  if (dragRaf) { cancelAnimationFrame(dragRaf); dragRaf = 0; }
+  if (drag) { const i = drag.i; drag = null; drawObjs(i); }
+  const f = pending; pending = null; if (f && !cancelled) setTimeout(f, 0);
+}
 addEventListener('pointerup', () => {
-  if (!drag) return; const { i, o } = drag, p = S.pages[i];
-  if (drag.mode === 'new') {
+  if (drag && drag.mode === 'new') {
+    const { i, o } = drag, p = S.pages[i];
     const tiny = o.t === 'ink' ? o.pts.length < 6 : o.t === 'line' ? Math.hypot(o.x2 - o.x1, o.y2 - o.y1) < 3 : o.w < 3 || o.h < 3;
     if (tiny) { p.objs.splice(p.objs.indexOf(o), 1); S.undo.pop(); updateUI(); }
   }
-  drag = null; drawObjs(i);
+  endPointer(false);
 });
+addEventListener('pointercancel', () => endPointer(true));
 function editNote(i, o) { const txt = prompt('Note text:', o.text); if (txt != null && txt !== o.text) { snap(); o.text = txt; drawObjs(i); } }
 // a click anywhere outside the page area (toolbar, thumbnails) also finishes the open text editor; the viewer handler above does its own
 addEventListener('pointerdown', e => { if (!e.target.closest('#viewer')) commitEdit(); }, true);
@@ -431,7 +517,7 @@ async function renderForms(i, v, pg) {
       for (const op of a.options || []) e.add(new Option(op.displayValue, op.exportValue)); e.value = cur != null ? cur : fv || ''; e.onchange = () => set(e.value);
     } else continue;
     const hh = Math.abs(r[3] - r[1]);
-    Object.assign(e.style, { left: Math.min(r[0], r[2]) * z + 'px', top: Math.min(r[1], r[3]) * z + 'px', width: Math.abs(r[2] - r[0]) * z + 'px', height: hh * z + 'px', fontSize: Math.min(hh * 0.65, 11) * z + 'px' });
+    Object.assign(e.style, { left: Math.min(r[0], r[2]) / p.w * 100 + '%', top: Math.min(r[1], r[3]) / p.h * 100 + '%', width: Math.abs(r[2] - r[0]) / p.w * 100 + '%', height: hh / p.h * 100 + '%', fontSize: `calc(var(--scale-factor) * ${Math.min(hh * 0.65, 11).toFixed(2)}px)` });
     v.forms.append(e);
   }
 }
@@ -572,7 +658,7 @@ async function search(next) {
   }
   if (S.hits.length) { S.hit = (S.hit + (next < 0 ? -1 : 1) + S.hits.length) % S.hits.length; const ht = S.hits[S.hit]; setCur(ht.pi); viewer.scrollTop = V[ht.pi].wrap.offsetTop + ht.y * S.zoom - viewer.clientHeight / 3; }
   $('#qinfo').textContent = q ? (S.hits.length ? `${S.hit + 1} / ${S.hits.length}` : 'none') : '';
-  V.forEach((v, i) => { if (v.done) drawObjs(i); });
+  visible.forEach(drawObjs);
 }
 
 // ---------- images, signature, OCR ----------
@@ -623,11 +709,59 @@ async function runOcr() {
   } catch (e) { fail(e); }
 }
 
+// ---------- workspace: tabs, tool bars, panes ----------
+const GROUPS = [
+  { g: 'edit', name: 'Edit PDF', icon: 'edit', color: '#d6408f', tool: 'edit' },
+  { g: 'comment', name: 'Comment', icon: 'note', color: '#e0a100' },
+  { g: 'organize', name: 'Organize Pages', icon: 'pages', color: '#3fa45b' },
+  { g: 'fill', name: 'Fill & Sign', icon: 'sign', color: '#7a56c2' },
+  { g: 'scan', name: 'Enhance Scans', icon: 'ocr', color: '#2c9c8f' },
+  { g: 'combine', name: 'Combine Files', icon: 'insert', color: '#3d7fe0' },
+];
+S.group = '';
+function setView(v) {
+  if (v === 'doc' && !S.pages.length) v = 'home';
+  document.body.dataset.view = v; $('#tabHome').classList.toggle('on', v === 'home'); $('#tabTools').classList.toggle('on', v === 'tools'); $('#tabDoc').classList.toggle('on', v === 'doc');
+}
+function openGroup(g, keepTool) {
+  commitEdit();
+  if (g === 'combine') { g = 'organize'; $(S.pages.length ? '#fInsert' : '#fOpen').click(); }
+  const G = GROUPS.find(x => x.g === g); S.group = G ? g : ''; document.body.dataset.g = S.group; $('#bar2').hidden = !G; $('#gname').textContent = G ? G.name : '';
+  document.querySelectorAll('[data-open]').forEach(b => b.classList.toggle('on', b.dataset.open === S.group));
+  if (g === 'organize') document.body.classList.add('nav-open');
+  if (G) setView('doc');
+  if (!keepTool) setTool(G && G.tool ? G.tool : 'select');
+}
+$('#rpList').innerHTML = $('#tcGrid').innerHTML = GROUPS.map(G => `<button data-open="${G.g}"><i style="background:${G.color}"><svg viewBox="0 0 24 24">${ICONS[G.icon]}</svg></i><span>${G.name}</span></button>`).join('');
+document.addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openGroup(b.dataset.open); });
+$('#rpSearch').oninput = e => { const q = e.target.value.toLowerCase(); $('#rpList').querySelectorAll('button').forEach(b => b.hidden = !b.textContent.toLowerCase().includes(q)); };
+
+// ---------- clipboard for objects ----------
+let clip = null, lastNudge = 0;
+const isTyping = t => /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+function pasteObj(src) {
+  const p = S.pages[S.cur]; if (!p || !src) return; commitEdit(); snap();
+  const o = cl(src); moveObj(o, src, 12, 12); delete o.key; delete o.editing; p.objs.push(o); clip = cl(o); // the next paste steps on again
+  if (S.tool !== 'select') setTool('select'); drawObjs(S.cur); select(S.cur, p.objs.length - 1);
+}
+addEventListener('copy', e => { const o = selObj(); if (!o || isTyping(e.target) || !getSelection().isCollapsed) return; clip = cl(o); e.clipboardData.setData('text/plain', o.text || ''); e.preventDefault(); status('Copied'); });
+addEventListener('cut', e => { const o = selObj(); if (!o || isTyping(e.target) || !getSelection().isCollapsed) return; clip = cl(o); e.clipboardData.setData('text/plain', o.text || ''); e.preventDefault(); deleteSel(); });
+addEventListener('paste', e => {
+  if (isTyping(e.target) || !S.pages.length) return;
+  const f = [...(e.clipboardData ? e.clipboardData.files : [])].find(f => /^image\//.test(f.type));
+  if (f) { e.preventDefault(); select(null); readImage(f, 0); } else if (clip) { e.preventDefault(); pasteObj(clip); }
+});
+
 // ---------- wiring ----------
 const on = (id, fn) => $('#' + id).addEventListener('click', fn);
 on('open', () => $('#fOpen').click()); on('open2', () => $('#fOpen').click()); on('save', save); on('print', printDoc);
 on('undo', undo); on('redo', redo); on('zin', () => setZoom(S.zoom * 1.2)); on('zout', () => setZoom(S.zoom / 1.2));
-on('fit', () => { const p = S.pages[S.cur]; if (p) setZoom((viewer.clientWidth - 50) / rotW(p)); });
+on('fit', fitWidth);
+$('#zsel').onchange = e => { const v = e.target.value; if (v === 'fitw') fitWidth(); else if (v === 'fitp') fitPage(); else if (v) setZoom(v / 100); e.target.value = ''; };
+on('tabHome', () => setView('home')); on('tabTools', () => setView('tools')); on('tabDoc', () => setView('doc'));
+on('navThumbs', () => document.body.classList.toggle('nav-open')); on('rpToggle', () => document.body.classList.toggle('rp-closed'));
+on('gclose', () => openGroup(null)); on('sign2', () => $('#sign').click());
+on('help', () => $('#helpDlg').showModal()); on('helpClose', () => $('#helpDlg').close());
 on('prev', () => goPage(S.cur - 1)); on('next', () => goPage(S.cur + 1)); on('find', () => search(1));
 on('insert', () => $('#fInsert').click()); on('blank', blankPage); on('rotl', () => rotate(-90)); on('rotr', () => rotate(90));
 on('del', delPages); on('extract', extractPages); on('png', exportPng); on('ocr', runOcr);
@@ -640,21 +774,41 @@ $('#fInsert').onchange = e => { if (e.target.files.length) insertFiles([...e.tar
 $('#fImg').onchange = e => { if (e.target.files[0]) readImage(e.target.files[0], signFor); e.target.value = ''; };
 $('#pnum').onchange = e => goPage(+e.target.value - 1);
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') search(e.shiftKey ? -1 : 1); });
+let qTimer = 0; $('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => search(1), 300); }); // results while typing
 document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => { if (b.dataset.tool === 'highlight' && highlightSelection()) return; setTool(b.dataset.tool); }));
 for (const id of ['color', 'sw', 'size', 'font']) $('#' + id).addEventListener('change', e => {
-  S[id] = e.target.value; const o = selObj(); if (!o) return; snap();
+  S[id] = e.target.value; savePrefs(); const o = selObj(); if (!o) return; snap();
   if (id === 'color') { if (o.t === 'text') o.color = S.color; else if (o.stroke && o.stroke !== 'none') o.stroke = S.color; else if (o.fill && o.fill !== 'none') o.fill = S.color; }
   if (id === 'sw' && o.sw) o.sw = +S.sw || 1; if (id === 'size' && o.t === 'text') o.size = +S.size || 14; if (id === 'font' && o.t === 'text') o.font = S.font;
   drawObjs(S.sel.pi);
 });
+const TOOL_KEYS = { v: 'select', h: 'hand', e: 'edit', t: 'text', u: 'highlight', n: 'note', d: 'draw', r: 'rect', o: 'ellipse', l: 'line', a: 'arrow', w: 'whiteout', b: 'blackout' };
+document.querySelectorAll('[data-tool]').forEach(b => { const k = Object.keys(TOOL_KEYS).find(k => TOOL_KEYS[k] === b.dataset.tool); if (k) b.title += ` (${k.toUpperCase()})`; });
 addEventListener('keydown', e => {
-  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName), mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  const typing = isTyping(e.target), mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), o = selObj();
+  if ($('dialog[open]')) return;
   if (mod && k === 'o') { e.preventDefault(); $('#fOpen').click(); } else if (mod && k === 's') { e.preventDefault(); save(); }
-  else if (mod && k === 'f') { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  else if (mod && k === 'p') { e.preventDefault(); printDoc(); }
+  else if (mod && k === 'f') { e.preventDefault(); setView('doc'); $('#q').focus(); $('#q').select(); }
+  else if (mod && (k === '=' || k === '+')) { e.preventDefault(); setZoom(S.zoom * 1.2); } else if (mod && k === '-') { e.preventDefault(); setZoom(S.zoom / 1.2); }
+  else if (mod && k === '0') { e.preventDefault(); fitWidth(); }
   else if (typing) return;
   else if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); } else if (mod && k === 'y') { e.preventDefault(); redo(); }
-  else if ((k === 'delete' || k === 'backspace') && S.sel) { e.preventDefault(); deleteSel(); }
-  else if (k === 'escape') { select(null); setTool('select'); }
+  else if (mod && k === 'd') { e.preventDefault(); if (o) pasteObj(o); }
+  else if (mod || e.altKey) return;
+  else if ((k === 'delete' || k === 'backspace') && o) { e.preventDefault(); deleteSel(); }
+  else if (k === 'escape') { if (o) select(null); else if (S.tool !== 'select') setTool('select'); else if (S.group) openGroup(null); }
+  else if ((k === 'enter' || k === 'f2') && o && (o.t === 'text' || o.t === 'note')) { e.preventDefault(); openObj(S.sel.pi, o); }
+  else if (k.startsWith('arrow') && o) { // nudge; one undo step per burst
+    e.preventDefault(); const d = e.shiftKey ? 10 : 1, now = performance.now(); if (now - lastNudge > 800) snap(); lastNudge = now;
+    moveObj(o, cl(o), k === 'arrowleft' ? -d : k === 'arrowright' ? d : 0, k === 'arrowup' ? -d : k === 'arrowdown' ? d : 0); refreshObj(S.sel.pi, o);
+  }
+  else if ((k === ']' || k === '[') && o) { snap(); const a = S.pages[S.sel.pi].objs; a.splice(S.sel.k, 1); k === ']' ? a.push(o) : a.unshift(o); S.sel.k = a.indexOf(o); drawObjs(S.sel.pi); }
+  else if (k === 'pagedown') { e.preventDefault(); goPage(S.cur + 1); } else if (k === 'pageup') { e.preventDefault(); goPage(S.cur - 1); }
+  else if (k === 'home') { e.preventDefault(); goPage(0); } else if (k === 'end') { e.preventDefault(); goPage(S.pages.length - 1); }
+  else if (k === '?' || k === 'f1') { e.preventDefault(); $('#helpDlg').showModal(); }
+  else if (k === 'i' && S.pages.length) $('#addImg').click(); else if (k === 's' && S.pages.length) $('#sign').click();
+  else if (TOOL_KEYS[k] && S.pages.length) setTool(TOOL_KEYS[k]);
 });
 addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); document.body.classList.add('drop'); } });
 addEventListener('dragleave', () => document.body.classList.remove('drop'));
@@ -663,6 +817,6 @@ addEventListener('drop', e => {
   if (/^image\//.test(f[0].type)) readImage(f[0], 0); else if (S.pages.length && e.target.closest('aside')) insertFiles(f); else openFile(f[0]);
 });
 addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
-setTool('select'); updateUI();
+setTool('select'); setView('home'); updateUI();
 window.PK = { S, openBytes, buildPdf, setTool, search }; // for the console and tests
 })();

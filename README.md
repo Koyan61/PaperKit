@@ -23,10 +23,25 @@ Made by BAKKAL.
 | OCR | Recognise text on scanned pages; the text becomes searchable, is saved as a hidden text layer, and can be edited |
 | Other | Undo/redo, Turkish and other non-English characters in added text and form fields |
 
-Shortcuts: Ctrl+O open, Ctrl+S save, Ctrl+Z / Ctrl+Y undo/redo, Ctrl+F find, Delete removes the selected object, Esc back to Select.
-Edit content stays on until you pick another tool: click one line after another, and click an edited line again to change it.
-In Select, double-click a text object or a note to edit it. A text box closes on a click outside it, Esc (cancel) or Ctrl+Enter.
-With an image selected, the Image button replaces it.
+## Layout
+
+The window follows the classic desktop PDF editor layout, with PaperKit's own name and icons:
+Home / Tools / document tabs, an icon toolbar (file, find, page, select and hand, zoom, quick comment tools),
+a tool bar for the open tool (Edit PDF, Comment, Organize Pages, Fill & Sign, Enhance Scans), page thumbnails on the left
+and the tools pane on the right. Both side panes can be closed.
+
+## Using it
+
+- Press `?` for the full shortcut list. Tools have single keys (V select, H hand, E edit, T text, U highlight, N note, D draw,
+  R box, O ellipse, L line, A arrow, W whiteout, B blackout, I image, S sign).
+- Edit stays on until you pick another tool: click one line after another, and click an edited line again to change it.
+- In Select, double-click (or Enter / F2) a text object or note to edit it. A text box closes on a click outside it,
+  Esc (cancel) or Ctrl+Enter.
+- Arrow keys nudge the selected object, Ctrl+C / X / V / D copy, cut, paste and duplicate it, `]` and `[` change its stacking.
+  Ctrl+V also pastes an image from the clipboard. With an image selected, Add Image replaces it.
+- Ctrl+wheel zooms at the pointer; the middle mouse button or the Hand tool pans. Shift while drawing gives squares,
+  circles and 45 degree lines.
+- Zoom and the drawing style (colour, width, size, font) are remembered between visits.
 
 ## Limits
 
