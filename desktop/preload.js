@@ -1,0 +1,7 @@
+'use strict';
+// The only bridge between the page and the desktop shell: files the shell was asked to open.
+const { contextBridge, ipcRenderer } = require('electron');
+contextBridge.exposeInMainWorld('desktop', {
+  onOpenFile: cb => ipcRenderer.on('open-file', (e, name, bytes) => cb(name, bytes)),
+  ready: () => ipcRenderer.send('ready'),
+});

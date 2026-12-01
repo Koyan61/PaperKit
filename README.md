@@ -81,3 +81,23 @@ and the tools pane on the right. Both side panes can be closed.
 
 PDF.js 3.11.174 is used because it is the last version that loads without ES modules, which `file://` pages cannot use.
 It runs with `isEvalSupported: false`, which closes the known font-script hole in that version (CVE-2024-4367).
+
+## Desktop program (Windows)
+
+`dist/PaperKit-Setup-0.3.0.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
+desktop shortcut, uninstall from Windows settings). It adds PaperKit to the "Open with" list for PDF files.
+
+- Build it again with `npm install` and then `npm run dist`. `npm start` runs it from source. `npm run icon` redraws the icon.
+- The desktop program works fully offline: OCR for English and Turkish is bundled in `lib/ocr/`.
+- It prints pages as pictures (2.5x scale), because the desktop shell has no built-in PDF viewer to print from.
+- The setup file is not code-signed. Windows SmartScreen shows a warning on first run: "More info", then "Run anyway".
+- `desktop/main.js` is the shell (one window, the same web app served through `app://`), `desktop/preload.js` the bridge
+  for files opened from Windows, `tools/smoke.js` a build check (`PAPERKIT_SMOKE`, see `desktop/main.js`).
+
+| Component | Version | Licence | Use |
+|---|---|---|---|
+| [Electron](https://www.electronjs.org/) | 39.8.10 | MIT | Desktop shell (39 is the newest that installs with Node 20.10) |
+| [electron-builder](https://www.electron.build/) | 26.18.0 | MIT | Builds the installer |
+| [tesseract.js-core](https://github.com/naptha/tesseract.js-core) | 5.1.1 | Apache-2.0 | Bundled OCR engine |
+| [tessdata](https://github.com/tesseract-ocr/tessdata_best) (eng, tur, via @tesseract.js-data 1.0.0) | 4.0.0 best-int | Apache-2.0 | Bundled OCR language data |
+| App icon | - | Drawn for this app (`tools/make-icon.js`, master `build/icon-master.png`) | Program icon |

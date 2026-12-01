@@ -42,6 +42,20 @@ const S = { sources: [], pages: [], zoom: 1.2, tool: 'select', sel: null, selPag
 let V = []; // one view per page: { wrap, inner, canvas, text, forms, svg, z (zoom it was drawn at, null = not drawn), task, hints, formsDone }
 const viewer = $('#viewer'), thumbs = $('#thumbs');
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+const DESKTOP = !!window.desktop; // inside the desktop program (see desktop/): OCR runs from bundled files, printing and prompts differ
+const ocrUrl = f => new URL('lib/ocr' + f, location.href).href;
+const OCR_LOCAL = DESKTOP ? { workerPath: ocrUrl('/worker.min.js'), corePath: ocrUrl(''), langPath: ocrUrl(''), workerBlobURL: false, cacheMethod: 'none' } : {};
+// own text box: the browser's built-in one does not exist in the desktop program
+function ask(title, value, password) {
+  return new Promise(res => {
+    const d = $('#askDlg'), t = $('#askText'), p = $('#askPw'), f = password ? p : t;
+    $('#askTitle').textContent = title; t.hidden = !!password; p.hidden = !password; f.value = value || '';
+    const end = v => { d.onclose = null; if (d.open) d.close(); res(v); };
+    $('#askOk').onclick = () => end(f.value); $('#askCancel').onclick = () => end(null); d.onclose = () => end(null);
+    f.onkeydown = e => { if (e.key === 'Enter' && (password || e.ctrlKey || e.metaKey)) { e.preventDefault(); end(f.value); } };
+    d.showModal(); f.focus(); f.select();
+  });
+}
 // remembered between visits: zoom and the drawing style
 const savePrefs = () => { try { localStorage.paperkit = JSON.stringify({ zoom: S.zoom, color: S.color, sw: S.sw, size: S.size, font: S.font }); } catch (e) {} };
 try {
@@ -79,7 +93,7 @@ function redo() { commitEdit(); if (!S.redo.length) return; S.undo.push(snapshot
 // ---------- loading ----------
 async function addSource(bytes, name) {
   const task = pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported: false });
-  task.onPassword = cb => { const pw = prompt(`"${name}" is password protected. Password:`); if (pw === null) task.destroy(); else cb(pw); };
+  task.onPassword = cb => { ask(`"${name}" is password protected. Password:`, '', true).then(pw => pw === null ? task.destroy() : cb(pw)); };
   const pdf = await task.promise, si = S.sources.length, pages = [];
   S.sources.push({ bytes, pdf, name, form: {} });
   for (let n = 1; n <= pdf.numPages; n++) {
@@ -459,7 +473,7 @@ viewer.addEventListener('pointerdown', e => {
   }
   e.preventDefault();
   if (t === 'text') { pending = () => { snap(); p.objs.push({ t: 'text', x: pt.x, y: pt.y, size: +S.size || 14, color: col, font: S.font, text: '' }); setTool('select'); select(i, p.objs.length - 1); drawObjs(i); editText(i, p.objs.length - 1); }; return; }
-  if (t === 'note') { pending = () => { const txt = prompt('Note text:'); if (txt) { snap(); p.objs.push({ t: 'note', x: pt.x - 9, y: pt.y - 9, text: txt }); drawObjs(i); } }; return; }
+  if (t === 'note') { pending = async () => { const txt = await ask('Note text'); if (txt) { snap(); p.objs.push({ t: 'note', x: pt.x - 9, y: pt.y - 9, text: txt }); drawObjs(i); } }; return; }
   const box = extra => ({ t: 'rect', x: pt.x, y: pt.y, w: 0, h: 0, fill: 'none', stroke: 'none', sw: 0, ...extra });
   const o = t === 'draw' ? { t: 'ink', pts: [pt.x, pt.y], stroke: col, sw: w }
     : t === 'line' || t === 'arrow' ? { t: 'line', x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y, stroke: col, sw: w, arrow: t === 'arrow' }
@@ -540,7 +554,7 @@ addEventListener('pointerup', () => {
   endPointer(false);
 });
 addEventListener('pointercancel', () => endPointer(true));
-function editNote(i, o) { const txt = prompt('Note text:', o.text); if (txt != null && txt !== o.text) { snap(); o.text = txt; drawObjs(i); } }
+async function editNote(i, o) { const txt = await ask('Note text', o.text); if (txt != null && txt !== o.text) { snap(); o.text = txt; drawObjs(i); } }
 // a click anywhere outside the page area (toolbar, thumbnails) also finishes the open text editor; the viewer handler above does its own
 addEventListener('pointerdown', e => { if (!e.target.closest('#viewer')) commitEdit(); }, true);
 function deleteSel() { // objects are removed; PDF text and images are covered
@@ -678,9 +692,21 @@ async function exportPng() {
     status(`Exported ${idx.length} PNG file(s)`);
   } catch (e) { fail(e); }
 }
+async function printImages() { // desktop program: it has no built-in PDF viewer to print from, so the pages are printed as pictures
+  const pdf = await pdfjsLib.getDocument({ data: await buildPdf(), isEvalSupported: false }).promise; let html = '';
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const pg = await pdf.getPage(n), vp = pg.getViewport({ scale: 2.5 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; html += `<img src="${c.toDataURL('image/jpeg', 0.92)}">`; status(`Preparing print… ${n} / ${pdf.numPages}`);
+  }
+  document.querySelectorAll('iframe.pr').forEach(f => f.remove());
+  const f = h('iframe', 'pr', document.body); f.style.cssText = 'position:fixed;width:0;height:0;border:0';
+  f.srcdoc = `<style>@page{margin:0}body{margin:0}img{display:block;width:100%;page-break-after:always}</style>${html}`;
+  f.onload = () => setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); status('Print dialog opened'); }, 300);
+}
 async function printDoc() {
   if (!S.pages.length) return; status('Preparing print…');
   try {
+    if (DESKTOP) return await printImages();
     const url = URL.createObjectURL(new Blob([await buildPdf()], { type: 'application/pdf' }));
     document.querySelectorAll('iframe.pr').forEach(f => f.remove());
     const f = h('iframe', 'pr', document.body); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; f.src = url;
@@ -753,10 +779,10 @@ const loadScript = src => new Promise((ok, no) => { const s = document.createEle
 async function runOcr() {
   const idx = pagesSel().filter(i => S.pages[i].src != null); if (!idx.length) return;
   try {
-    status('OCR: loading the engine (needs internet the first time)…');
+    status(DESKTOP ? 'OCR: loading the engine…' : 'OCR: loading the engine (needs internet the first time)…');
     if (!window.Tesseract) await loadScript('lib/tesseract.min.js');
     let pageNo = 0;
-    const worker = await Tesseract.createWorker($('#ocrLang').value, 1, { logger: m => { if (m.status === 'recognizing text') status(`OCR page ${pageNo}: ${Math.round(m.progress * 100)}%`); } });
+    const worker = await Tesseract.createWorker($('#ocrLang').value, 1, { ...OCR_LOCAL, logger: m => { if (m.status === 'recognizing text') status(`OCR page ${pageNo}: ${Math.round(m.progress * 100)}%`); } });
     snap(); let total = 0;
     for (const i of idx) {
       const p = S.pages[i], pg = await pageProxy(p), s = Math.min(3, 3000 / Math.max(p.w, p.h)), c = document.createElement('canvas'); pageNo = i + 1;
@@ -884,5 +910,11 @@ addEventListener('drop', e => {
 });
 addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
 setTool('select'); setView('home'); updateUI();
+if (DESKTOP) {
+  [...$('#ocrLang').options].forEach(o => { if (!/^(eng|tur|eng\+tur)$/.test(o.value)) o.remove(); }); // only the bundled languages
+  $('#ocr').title = 'Recognise text on the selected pages (works offline)';
+  window.desktop.onOpenFile((name, bytes) => openFile({ name, arrayBuffer: async () => bytes })); // "Open with PaperKit"
+  window.desktop.ready();
+}
 window.PK = { S, openBytes, buildPdf, setTool, search, setSel, selectAll, deleteSel }; // for the console and tests
 })();
