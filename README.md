@@ -1,0 +1,66 @@
+# PaperKit
+
+A local PDF viewer and editor that runs in the browser. No install, no build step, no server: open `index.html`.
+Files never leave the computer (the one exception is OCR, which downloads its engine; see below).
+
+Made by BAKKAL.
+
+## Start
+
+- Double-click `index.html` (Chrome, Edge or Firefox), then open or drop a PDF.
+- If a feature does not work that way, run `start.bat` instead. It serves the folder on `http://localhost:8791` (needs Python).
+
+## Features
+
+| Area | What it does |
+|---|---|
+| View | Continuous scroll, zoom, fit width, page thumbnails, find text, select and copy text, print |
+| Annotate | Highlight (drag, or select text then click Highlight), freehand draw, box, ellipse, line, arrow, sticky note, text, whiteout, blackout |
+| Edit content | Click a line of text or an image in the PDF to change, move, resize, replace or delete it |
+| Images | Add an image, draw or load a signature |
+| Forms | Fill text fields, checkboxes, radio buttons and dropdowns |
+| Pages | Reorder (drag thumbnails), rotate, delete, insert a blank page, insert other PDFs (merge), extract pages (split), export pages as PNG |
+| OCR | Recognise text on scanned pages; the text becomes searchable, is saved as a hidden text layer, and can be edited |
+| Other | Undo/redo, Turkish and other non-English characters in added text and form fields |
+
+Shortcuts: Ctrl+O open, Ctrl+S save, Ctrl+Z / Ctrl+Y undo/redo, Ctrl+F find, Delete removes the selected object, Esc back to Select.
+Double-click a text object or a note to edit it. With an image selected, the Image button replaces it.
+
+## Limits
+
+- **Edit content covers, it does not remove.** The original text or image is hidden under a box in the background colour and an
+  editable copy is drawn on top. The original stays inside the file, so **Whiteout, Blackout and Edit content are not secure
+  redaction.** Deleting the cover box brings the original back.
+- Edited text is redrawn in DejaVu Sans, Serif or Mono, not in the PDF's own font. Rotated text cannot be edited or found by search.
+- An edited image is a picture of that area of the page, so anything drawn over it comes along.
+- Saving always writes a new file (`name-edited.pdf`). If the pages were reordered, deleted or merged, filled form fields are
+  flattened and bookmarks are dropped; with the page order untouched they are kept.
+- Password-protected PDFs can be viewed but not saved.
+- Sticky notes are saved as real PDF comments. Other viewers show them; PaperKit itself does not draw them after reopening.
+- OCR needs internet: the engine and language data load from the jsDelivr CDN. The page image is recognised inside the browser
+  and is not uploaded.
+- Not tested yet: opening straight from `file://`, the print dialog, the save dialog, and large or unusual real-world PDFs.
+  Tested through a local server with generated PDFs.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html`, `app.css`, `app.js` | The app |
+| `lib/` | Third-party libraries, unmodified |
+| `lib/fonts.js` | The three DejaVu fonts as base64, so they load from `file://` |
+| `start.bat` | Optional local server |
+
+## Credits and licences
+
+| Component | Version | Licence | Use |
+|---|---|---|---|
+| [PDF.js](https://github.com/mozilla/pdf.js) (Mozilla) | 3.11.174 | Apache-2.0 | Draws pages, reads text and form fields |
+| [pdf-lib](https://github.com/Hopding/pdf-lib) (Andrew Dillon) | 1.17.1 | MIT | Writes the saved PDF |
+| [@pdf-lib/fontkit](https://github.com/Hopding/fontkit) | 1.1.1 | MIT | Embeds the fonts |
+| [Tesseract.js](https://github.com/naptha/tesseract.js) | 5.1.1 | Apache-2.0 | OCR |
+| [DejaVu fonts](https://dejavu-fonts.github.io/) | 2.37 | Bitstream Vera / DejaVu licence (free) | Font for added text |
+| Icons | - | Drawn for this app | Toolbar |
+
+PDF.js 3.11.174 is used because it is the last version that loads without ES modules, which `file://` pages cannot use.
+It runs with `isEvalSupported: false`, which closes the known font-script hole in that version (CVE-2024-4367).
