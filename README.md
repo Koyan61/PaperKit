@@ -24,7 +24,9 @@ Made by BAKKAL.
 | Other | Undo/redo, Turkish and other non-English characters in added text and form fields |
 
 Shortcuts: Ctrl+O open, Ctrl+S save, Ctrl+Z / Ctrl+Y undo/redo, Ctrl+F find, Delete removes the selected object, Esc back to Select.
-Double-click a text object or a note to edit it. With an image selected, the Image button replaces it.
+Edit content stays on until you pick another tool: click one line after another, and click an edited line again to change it.
+In Select, double-click a text object or a note to edit it. A text box closes on a click outside it, Esc (cancel) or Ctrl+Enter.
+With an image selected, the Image button replaces it.
 
 ## Limits
 

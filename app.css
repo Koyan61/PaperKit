@@ -48,6 +48,8 @@ body.drop #viewer { outline: 3px dashed var(--acc); outline-offset: -8px; }
 #viewer[data-tool=select] .obj { pointer-events: all; cursor: move; }
 #viewer[data-tool=select] .handle { pointer-events: all; cursor: nwse-resize; }
 #viewer[data-tool=edit] .hint { pointer-events: all; cursor: pointer; }
+#viewer[data-tool=edit] .obj { pointer-events: all; cursor: pointer; }
+#viewer[data-tool=edit] text.obj { cursor: text; }
 #viewer[data-tool=text] .ov { cursor: text; }
 .hint { fill: #3b5bdb14; stroke: #3b5bdb; stroke-width: .6; stroke-dasharray: 2 2; }
 .hint:hover { fill: #3b5bdb40; }

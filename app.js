@@ -53,7 +53,7 @@ const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[
 
 // ---------- undo ----------
 const cl = o => ({ ...o, pts: o.pts ? o.pts.slice() : undefined });
-const clonePage = p => ({ ...p, objs: p.objs.map(cl), done: p.done.slice() });
+const clonePage = p => ({ ...p, objs: p.objs.map(cl) });
 const snapshot = () => ({ pages: S.pages.map(clonePage), forms: S.sources.map(s => ({ ...s.form })) });
 function snap() { S.undo.push(snapshot()); if (S.undo.length > 60) S.undo.shift(); S.redo = []; S.dirty = true; updateUI(); }
 function restore(st) {
@@ -62,8 +62,8 @@ function restore(st) {
   S.pages = st.pages; st.forms.forEach((f, i) => S.sources[i].form = f); S.sel = null; S.selPages.clear();
   if (same) { V.forEach((v, i) => drawObjs(i)); updateUI(); } else build(viewer.scrollTop);
 }
-function undo() { if (!S.undo.length) return; S.redo.push(snapshot()); restore(S.undo.pop()); }
-function redo() { if (!S.redo.length) return; S.undo.push(snapshot()); restore(S.redo.pop()); }
+function undo() { commitEdit(); if (!S.undo.length) return; S.redo.push(snapshot()); restore(S.undo.pop()); }
+function redo() { commitEdit(); if (!S.redo.length) return; S.undo.push(snapshot()); restore(S.redo.pop()); }
 
 // ---------- loading ----------
 async function addSource(bytes, name) {
@@ -73,7 +73,7 @@ async function addSource(bytes, name) {
   S.sources.push({ bytes, pdf, name, form: {} });
   for (let n = 1; n <= pdf.numPages; n++) {
     const pg = await pdf.getPage(n), vp = pg.getViewport({ scale: 1 });
-    pages.push({ src: si, n, w: vp.width, h: vp.height, vt: vp.transform.slice(), base: pg.rotate, rot: 0, objs: [], ocr: [], done: [] });
+    pages.push({ src: si, n, w: vp.width, h: vp.height, vt: vp.transform.slice(), base: pg.rotate, rot: 0, objs: [], ocr: [] });
   }
   return pages;
 }
@@ -102,6 +102,7 @@ const tio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersectin
 const rotW = p => p.rot % 180 ? p.h : p.w, rotH = p => p.rot % 180 ? p.w : p.h;
 
 function build(scrollTop) {
+  commitEdit();
   io.disconnect(); tio.disconnect(); viewer.replaceChildren(); thumbs.replaceChildren(); V = [];
   $('#empty').hidden = S.pages.length > 0;
   S.cur = clamp(S.cur, 0, Math.max(0, S.pages.length - 1));
@@ -201,11 +202,12 @@ async function getImages(p) {
 }
 async function ensureHints(i) {
   const v = V[i], p = S.pages[i]; if (!v) return;
-  if (!v.hints) try { v.hints = { lines: await getLines(p), imgs: await getImages(p) }; } catch (e) { console.warn(e); v.hints = { lines: [], imgs: [] }; }
+  if (!v.hints) { const safe = pr => pr.catch(e => { console.warn(e); return []; }); v.hints = { lines: await safe(getLines(p)), imgs: await safe(getImages(p)) }; }
   if (V[i] === v) drawObjs(i);
 }
 const lineBox = L => ({ x: L.x - 1, y: L.y - L.size * 0.9, w: L.w + 2, h: L.size * 1.22 });
 const doneKey = (k, b) => k + Math.round(b.x) + ',' + Math.round(b.y);
+const isDone = (p, key) => p.objs.some(o => o.key === key); // a cover box made by Edit content still sits on it
 
 // background colour around a box and the colour inside it that differs most from it
 function sampleColors(i, b) {
@@ -224,10 +226,9 @@ function sampleColors(i, b) {
 // "Edit content": cover the original with a box in the background colour and put an editable copy on top
 function convertLine(i, L) {
   const p = S.pages[i], b = lineBox(L), c = sampleColors(i, b); snap();
-  p.done.push(doneKey('t', L));
-  p.objs.push({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, fill: c.bg, stroke: 'none', sw: 0, cover: 1 });
+  p.objs.push({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, fill: c.bg, stroke: 'none', sw: 0, key: doneKey('t', L) });
   p.objs.push({ t: 'text', x: L.x, y: L.y, size: Math.round(L.size * 100) / 100, color: c.fg, font: L.font, text: L.text });
-  setTool('select'); select(i, p.objs.length - 1); editText(i, p.objs.length - 1);
+  select(i, p.objs.length - 1); editText(i, p.objs.length - 1); // stays in the Edit tool, so the next line is one click away
 }
 async function convertImage(i, B) {
   const p = S.pages[i], pg = await pageProxy(p), s = Math.min(3, Math.sqrt(16e6 / (p.w * p.h)));
@@ -237,8 +238,7 @@ async function convertImage(i, B) {
   const crop = document.createElement('canvas'); crop.width = Math.max(1, Math.round(b.w * s)); crop.height = Math.max(1, Math.round(b.h * s));
   crop.getContext('2d').drawImage(full, -Math.round(b.x * s), -Math.round(b.y * s));
   const c = sampleColors(i, b); snap();
-  p.done.push(doneKey('i', B));
-  p.objs.push({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, fill: c.bg, stroke: 'none', sw: 0, cover: 1 });
+  p.objs.push({ t: 'rect', x: b.x, y: b.y, w: b.w, h: b.h, fill: c.bg, stroke: 'none', sw: 0, key: doneKey('i', B) });
   p.objs.push({ t: 'image', x: b.x, y: b.y, w: b.w, h: b.h, src: crop.toDataURL('image/png') });
   setTool('select'); select(i, p.objs.length - 1); status('Image is now movable. Delete it, resize it, or use Image to put another one in its place.');
 }
@@ -276,9 +276,10 @@ function drawObjs(i) {
   const p = S.pages[i], v = V[i]; if (!v || !p) return; const g = v.svg; g.replaceChildren();
   p.objs.forEach((o, k) => { const e = objEl(o); e.classList.add('obj'); e.dataset.k = k; g.append(e); });
   if (S.tool === 'edit' && v.hints) {
-    const hint = (b, kind, n) => { if (!p.done.includes(doneKey(kind[0], kind === 'img' ? b : { x: b.x + 1, y: b.y }))) g.append(sv('rect', { x: b.x, y: b.y, width: b.w, height: b.h, class: 'hint ' + kind, 'data-kind': kind, 'data-n': n })); };
-    v.hints.imgs.forEach((b, n) => hint(b, 'img', n));
-    v.hints.lines.forEach((L, n) => { if (!p.done.includes(doneKey('t', L))) { const b = lineBox(L); g.append(sv('rect', { x: b.x, y: b.y, width: b.w, height: b.h, class: 'hint', 'data-kind': 'line', 'data-n': n })); } });
+    const hint = (b, kind, n) => g.append(sv('rect', { x: b.x, y: b.y, width: b.w, height: b.h, class: 'hint ' + kind, 'data-kind': kind, 'data-n': n }));
+    v.hints.imgs.forEach((b, n) => { if (!isDone(p, doneKey('i', b))) hint(b, 'img', n); });
+    v.hints.lines.forEach((L, n) => { if (!isDone(p, doneKey('t', L))) hint(lineBox(L), 'line', n); });
+    g.querySelectorAll('.obj').forEach(e => { if (!p.objs[e.dataset.k].key) g.append(e); }); // added objects stay clickable above the hints
   }
   S.hits.forEach((ht, n) => { if (ht.pi === i) g.append(sv('rect', { x: ht.x, y: ht.y, width: ht.w, height: ht.h, class: 'hit' + (n === S.hit ? ' cur' : '') })); });
   if (S.sel && S.sel.pi === i) {
@@ -296,6 +297,7 @@ function select(pi, k) {
   const o = selObj(); if (o && o.t === 'text') { $('#size').value = Math.round(o.size * 10) / 10; $('#font').value = o.font; }
 }
 function setTool(t) {
+  commitEdit();
   S.tool = t; viewer.dataset.tool = t;
   document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
   V.forEach((v, i) => { if (v.done) t === 'edit' ? ensureHints(i) : drawObjs(i); });
@@ -307,8 +309,11 @@ function toPt(e, i) {
   const dx = (e.clientX - r.left - r.width / 2) / S.zoom, dy = (e.clientY - r.top - r.height / 2) / S.zoom;
   return { x: dx * Math.cos(a) - dy * Math.sin(a) + p.w / 2, y: dx * Math.sin(a) + dy * Math.cos(a) + p.h / 2 };
 }
+let activeEdit = null; // finishes the open text editor
+const commitEdit = () => { if (activeEdit) activeEdit(false); };
 function editText(i, k) {
-  const p = S.pages[i], o = p.objs[k], v = V[i], z = S.zoom, fresh = !o.text; if (!v || !o) return;
+  commitEdit();
+  const p = S.pages[i], o = p.objs[k], v = V[i], z = S.zoom; if (!v || !o) return; const fresh = !o.text;
   o.editing = true; drawObjs(i);
   const ta = h('textarea', 'ted', v.inner); ta.value = o.text; ta.spellcheck = false;
   Object.assign(ta.style, { left: o.x * z - 4 + 'px', top: (o.y - o.size * 0.95) * z - 4 + 'px', fontSize: o.size * z + 'px', fontFamily: FONTS[o.font], color: o.color });
@@ -316,33 +321,43 @@ function editText(i, k) {
   fit(); ta.oninput = fit;
   let fin = false;
   const done = cancel => {
-    if (fin) return; fin = true; const val = ta.value; ta.remove(); delete o.editing;
+    if (fin) return; fin = true; activeEdit = null; const val = ta.value; ta.remove(); delete o.editing;
     if (!cancel && val !== o.text) { if (!fresh) snap(); o.text = val; S.dirty = true; }
     if (!o.text.trim()) { const kk = p.objs.indexOf(o); if (kk >= 0) p.objs.splice(kk, 1); S.sel = null; }
     drawObjs(i); updateUI();
   };
-  ta.onblur = () => done(false);
-  ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') done(true); else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) done(false); };
-  setTimeout(() => { ta.focus(); ta.select(); }, 0);
+  activeEdit = done; // closed by a click outside it (see the pointerdown handlers), Esc or Ctrl+Enter, not by blur: blur also fires while the box is still opening
+  ta.onkeydown = e => { if (e.key === 'Escape') done(true); else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) done(false); };
+  const focus = () => { if (!fin && document.activeElement !== ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }; // caret at the end, so typing adds to the line instead of wiping it
+  focus(); setTimeout(focus, 0);
 }
 
 // ---------- pointer tools ----------
-let drag = null;
+let drag = null, lastDown = null;
 viewer.addEventListener('pointerdown', e => {
   if (e.button !== 0 || e.target.closest('.ted, .forms')) return;
-  const wrap = e.target.closest('.page'); if (!wrap) return;
-  const i = +wrap.dataset.i, p = S.pages[i], pt = toPt(e, i), t = S.tool, col = S.color, w = +S.sw || 1; setCur(i);
-  if (t === 'select') {
-    const hd = e.target.closest('.handle'), oe = e.target.closest('.obj');
-    if (!hd && !oe) { if (S.sel) select(null); return; }
-    if (oe) select(i, +oe.dataset.k);
-    const o = selObj(); if (!o) return;
-    drag = { i, o, mode: hd ? 'size' : 'move', sx: pt.x, sy: pt.y, orig: cl(o), moved: false }; e.preventDefault(); return;
-  }
+  const wrap = e.target.closest('.page'); if (!wrap) { commitEdit(); return; }
+  const i = +wrap.dataset.i, p = S.pages[i], pt = toPt(e, i), col = S.color, w = +S.sw || 1;
+  // read what was hit before closing an open text editor: closing redraws the page and can remove an empty text object
+  const hd = e.target.closest('.handle'), oe = e.target.closest('.obj'), ht = e.target.closest('.hint'), hit = oe ? p.objs[+oe.dataset.k] : null;
+  const wasEditing = hit && hit.editing; commitEdit(); setCur(i);
+  const k = hit ? p.objs.indexOf(hit) : -1, t = S.tool;
   if (t === 'edit') {
-    const ht = e.target.closest('.hint'); if (!ht || !V[i].hints) return; const n = +ht.dataset.n;
-    if (ht.dataset.kind === 'line') convertLine(i, V[i].hints.lines[n]); else convertImage(i, V[i].hints.imgs[n]).catch(fail);
-    e.preventDefault(); return;
+    e.preventDefault();
+    if (k >= 0 && hit.t === 'text') { select(i, k); editText(i, k); }
+    else if (k >= 0) { setTool('select'); select(i, k); }
+    else if (ht && V[i].hints) { const n = +ht.dataset.n; if (ht.dataset.kind === 'line') convertLine(i, V[i].hints.lines[n]); else convertImage(i, V[i].hints.imgs[n]).catch(fail); }
+    return;
+  }
+  if (t === 'select') {
+    if (!hd && k < 0) { if (S.sel) select(null); lastDown = null; return; }
+    e.preventDefault(); // also keeps the browser from starting a text selection while dragging
+    if (k >= 0) select(i, k);
+    const o = selObj(); if (!o) return;
+    // own double-click check: selecting redraws the page, so the browser's dblclick event loses its target
+    const now = performance.now(), dbl = !hd && lastDown && lastDown.o === o && now - lastDown.t < 450; lastDown = { o, t: now };
+    if (dbl && !wasEditing) { lastDown = null; if (o.t === 'text') editText(i, k); else if (o.t === 'note') editNote(i, o); return; }
+    drag = { i, o, mode: hd ? 'size' : 'move', sx: pt.x, sy: pt.y, orig: cl(o), moved: false }; return;
   }
   e.preventDefault();
   if (t === 'text') { snap(); p.objs.push({ t: 'text', x: pt.x, y: pt.y, size: +S.size || 14, color: col, font: S.font, text: '' }); setTool('select'); select(i, p.objs.length - 1); editText(i, p.objs.length - 1); return; }
@@ -380,12 +395,9 @@ addEventListener('pointerup', () => {
   }
   drag = null; drawObjs(i);
 });
-viewer.addEventListener('dblclick', e => {
-  const oe = e.target.closest('.obj'), wrap = e.target.closest('.page'); if (!oe || !wrap) return;
-  const i = +wrap.dataset.i, k = +oe.dataset.k, o = S.pages[i].objs[k];
-  if (o.t === 'text') editText(i, k);
-  else if (o.t === 'note') { const txt = prompt('Note text:', o.text); if (txt != null && txt !== o.text) { snap(); o.text = txt; drawObjs(i); } }
-});
+function editNote(i, o) { const txt = prompt('Note text:', o.text); if (txt != null && txt !== o.text) { snap(); o.text = txt; drawObjs(i); } }
+// a click anywhere outside the page area (toolbar, thumbnails) also finishes the open text editor; the viewer handler above does its own
+addEventListener('pointerdown', e => { if (!e.target.closest('#viewer')) commitEdit(); }, true);
 function deleteSel() { const o = selObj(); if (!o) return; snap(); const pi = S.sel.pi; S.pages[pi].objs.splice(S.sel.k, 1); S.sel = null; drawObjs(pi); }
 // selected page text -> highlight boxes
 function highlightSelection() {
@@ -435,6 +447,7 @@ function applyForm(doc, src, font) {
 
 // ---------- writing the PDF ----------
 async function buildPdf(idxs) {
+  commitEdit();
   const L = PDFLib; idxs = idxs || S.pages.map((_, i) => i);
   const used = [...new Set(idxs.map(i => S.pages[i].src).filter(s => s != null))];
   // untouched page order of a single file: edit that file in place, so forms, bookmarks and links survive
@@ -458,7 +471,7 @@ async function buildPdf(idxs) {
   for (let k = 0; k < idxs.length; k++) {
     const p = S.pages[idxs[k]], page = outPages[k], H = p.h;
     page.setRotation(L.degrees((p.base + p.rot) % 360));
-    const ocr = p.ocr.filter(l => !p.done.includes(doneKey('t', l)));
+    const ocr = p.ocr.filter(l => !isDone(p, doneKey('t', l)));
     if (!p.objs.length && !ocr.length) continue;
     // draw in a plain y-up space the size of the page as shown, whatever the page's own rotation or origin
     const M = mul(inv(p.src != null ? p.vt : [1, 0, 0, -1, 0, H]), [1, 0, 0, -1, 0, H]);
@@ -530,7 +543,7 @@ async function printDoc() {
 // ---------- page tools ----------
 function rotate(d) { const idx = pagesSel(); if (!idx.length) return; snap(); idx.forEach(i => S.pages[i].rot = (S.pages[i].rot + d + 360) % 360); build(viewer.scrollTop); }
 function delPages() { const idx = pagesSel(); if (!idx.length) return; snap(); S.pages = S.pages.filter((_, i) => !idx.includes(i)); S.selPages.clear(); S.sel = null; build(); }
-function blankPage() { const c = S.pages[S.cur]; snap(); S.pages.splice(S.pages.length ? S.cur + 1 : 0, 0, { src: null, n: 0, w: c ? c.w : 595.28, h: c ? c.h : 841.89, vt: null, base: 0, rot: 0, objs: [], ocr: [], done: [] }); S.cur = Math.min(S.cur + 1, S.pages.length - 1); build(); }
+function blankPage() { const c = S.pages[S.cur]; snap(); S.pages.splice(S.pages.length ? S.cur + 1 : 0, 0, { src: null, n: 0, w: c ? c.w : 595.28, h: c ? c.h : 841.89, vt: null, base: 0, rot: 0, objs: [], ocr: [] }); S.cur = Math.min(S.cur + 1, S.pages.length - 1); build(); }
 thumbs.addEventListener('click', e => {
   const t = e.target.closest('.thumb'); if (!t) return; const i = +t.dataset.i;
   if (e.shiftKey) { S.selPages.clear(); for (let k = Math.min(i, S.cur); k <= Math.max(i, S.cur); k++) S.selPages.add(k); updateUI(); return; }
