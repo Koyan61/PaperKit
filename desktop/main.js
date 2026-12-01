@@ -40,6 +40,7 @@ else {
     });
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', e => e.preventDefault());
+    ipcMain.on('paste', () => { if (win) win.webContents.paste(); });
     ipcMain.on('ready', () => { if (pendingFile) { sendFile(pendingFile); pendingFile = null; } });
     win.on('closed', () => { win = null; });
     win.loadURL('app://paperkit/index.html');

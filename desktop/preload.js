@@ -4,4 +4,5 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('desktop', {
   onOpenFile: cb => ipcRenderer.on('open-file', (e, name, bytes) => cb(name, bytes)),
   ready: () => ipcRenderer.send('ready'),
+  paste: () => ipcRenderer.send('paste'), // Paste from the right-click menu of a text box
 });

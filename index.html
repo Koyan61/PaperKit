@@ -6,80 +6,91 @@
 <title>PaperKit</title>
 <link rel="stylesheet" href="app.css">
 </head>
-<body data-view="home" class="nav-open">
+<body data-view="home" data-theme="light" class="nav-open">
 <div id="tabs">
   <button id="tabHome" class="tab" data-i="home">Home</button>
   <button id="tabTools" class="tab" data-i="tools">Tools</button>
-  <button id="tabDoc" class="tab" data-i="blank" hidden><span></span></button>
+  <button id="tabDoc" class="tab" data-i="blank" hidden><span></span><i id="tabClose" title="Close this document (Ctrl+W)">&times;</i></button>
   <span class="sp"></span>
-  <button id="help" data-i="help" title="Keyboard shortcuts (?)">Help</button>
+  <button id="theme" data-i="moon" title="Switch between light and dark mode"><span>Dark</span></button>
+  <button id="settings" data-i="gear" title="Settings (Ctrl+K)">Settings</button>
+  <button id="help" data-i="help" title="Keyboard shortcuts (F1)">Shortcuts</button>
 </div>
 
+<!-- main toolbar: File | Edit | Page | Pointer | Zoom ... Find -->
 <div id="bar1">
-  <div class="l">
-    <button id="open" data-i="open" title="Open a PDF (Ctrl+O)"></button>
-    <button id="save" data-i="save" title="Save as a new PDF (Ctrl+S)"></button>
-    <button id="print" data-i="print" title="Print (Ctrl+P)"></button>
-    <i class="sep"></i>
-    <button id="undo" data-i="undo" title="Undo (Ctrl+Z)"></button>
-    <button id="redo" data-i="redo" title="Redo (Ctrl+Y)"></button>
-    <i class="sep"></i>
-    <input id="q" type="search" placeholder="Find" title="Find text (Ctrl+F). Enter = next, Shift+Enter = previous">
-    <button id="find" data-i="search" title="Find next"></button>
-    <span id="qinfo"></span>
+  <div class="tg" title="File">
+    <button id="open" data-i="open" title="Open a PDF (Ctrl+O)">Open</button>
+    <button id="save" data-i="save" title="Save as a new PDF (Ctrl+S)">Save</button>
+    <button id="print" data-i="print" title="Print (Ctrl+P)">Print</button>
   </div>
-  <div class="c">
-    <button id="prev" data-i="up" title="Previous page (Page Up)"></button>
-    <button id="next" data-i="down" title="Next page (Page Down)"></button>
-    <input id="pnum" type="number" min="1" value="1" title="Page number"><span id="pcount">/ 0</span>
-    <i class="sep"></i>
-    <button data-tool="select" data-i="select" title="Select: move and resize objects, select page text"></button>
-    <button data-tool="hand" data-i="hand" title="Hand: drag to pan (also middle mouse button)"></button>
-    <i class="sep"></i>
-    <button id="zout" data-i="zoomout" title="Zoom out (Ctrl+-)"></button>
-    <button id="zin" data-i="zoomin" title="Zoom in (Ctrl++)"></button>
+  <div class="tg" title="Edit">
+    <button id="undo" data-i="undo" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="redo" data-i="redo" title="Redo (Ctrl+Y)">Redo</button>
+  </div>
+  <div class="tg" title="Page">
+    <button id="prev" data-i="up" title="Previous page (Page Up)">Previous</button>
+    <button id="next" data-i="down" title="Next page (Page Down)">Next</button>
+    <span class="pg"><input id="pnum" type="number" min="1" value="1" title="Go to page (Ctrl+Shift+N)"><span id="pcount">/ 0</span></span>
+  </div>
+  <div class="tg" title="Pointer">
+    <button data-tool="select" data-i="select" title="Select: move and resize objects, select page text">Select</button>
+    <button data-tool="hand" data-i="hand" title="Hand: drag to pan (also the middle mouse button)">Hand</button>
+  </div>
+  <div class="tg" title="Zoom">
+    <button id="zout" data-i="zoomout" title="Zoom out (Ctrl+-)">Zoom Out</button>
+    <button id="zin" data-i="zoomin" title="Zoom in (Ctrl++)">Zoom In</button>
     <select id="zsel" title="Zoom (Ctrl+wheel)">
       <option id="zval" value="" hidden selected>100%</option>
       <option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option>
       <option value="150">150%</option><option value="200">200%</option><option value="400">400%</option>
       <option value="fitw">Fit Width</option><option value="fitp">Fit Page</option>
     </select>
-    <button id="fit" data-i="fit" title="Fit width (Ctrl+0)"></button>
-    <i class="sep"></i>
-    <button data-tool="note" data-i="note" title="Add sticky note"></button>
-    <button data-tool="highlight" data-i="highlight" title="Highlight text"></button>
-    <button id="sign2" data-i="sign" title="Sign (S)"></button>
+    <button id="fit" data-i="fit" title="Fit width (Ctrl+2)">Fit Width</button>
+    <button id="fitp" data-i="fitp" title="Fit page (Ctrl+0)">Fit Page</button>
   </div>
-  <div class="r"></div>
+  <span class="sp"></span>
+  <div class="tg find" title="Find">
+    <input id="q" type="search" placeholder="Find in document" title="Find text (Ctrl+F). Enter or F3 = next, Shift+F3 = previous">
+    <span id="qinfo"></span>
+    <button id="findPrev" data-i="up" title="Previous result (Shift+F3)"></button>
+    <button id="find" data-i="down" title="Next result (F3)"></button>
+  </div>
 </div>
 
 <div id="bar2" hidden>
   <b id="gname"></b>
   <div class="grp" data-g="edit">
-    <button data-tool="edit" data-i="edit" title="Click a line of text or an image in the PDF to change it">Edit</button>
+    <button data-tool="edit" data-i="edit" title="Click text to type in it; drag text or images to move them; Delete removes them">Edit</button>
+    <i class="sep"></i>
     <button data-tool="text" data-i="text" title="Click on the page to add text">Add Text</button>
     <button id="addImg" data-i="image" title="Add an image, or replace the selected one (I)">Add Image</button>
+    <i class="sep"></i>
     <button data-tool="whiteout" data-i="whiteout" title="White box that covers content (the content stays in the file)">Whiteout</button>
     <button data-tool="blackout" data-i="blackout" title="Black box that covers content (the content stays in the file; not a secure redaction)">Blackout</button>
   </div>
   <div class="grp" data-g="comment">
-    <button data-tool="note" data-i="note" title="Sticky note comment">Note</button>
+    <button data-tool="note" data-i="note" title="Click on the page to add a sticky note">Sticky Note</button>
     <button data-tool="highlight" data-i="highlight" title="Drag to highlight (or select text first, then click this)">Highlight</button>
-    <button data-tool="text" data-i="text" title="Click on the page to add text">Text</button>
+    <button data-tool="text" data-i="text" title="Click on the page to add a text comment">Text</button>
+    <i class="sep"></i>
     <button data-tool="draw" data-i="draw" title="Freehand pen">Draw</button>
-    <button data-tool="rect" data-i="rect" title="Rectangle (Shift = square)">Box</button>
-    <button data-tool="ellipse" data-i="ellipse" title="Ellipse (Shift = circle)">Ellipse</button>
     <button data-tool="line" data-i="line" title="Line (Shift = 45 degree steps)">Line</button>
     <button data-tool="arrow" data-i="arrow" title="Arrow (Shift = 45 degree steps)">Arrow</button>
+    <button data-tool="rect" data-i="rect" title="Rectangle (Shift = square)">Box</button>
+    <button data-tool="ellipse" data-i="ellipse" title="Ellipse (Shift = circle)">Ellipse</button>
   </div>
   <div class="grp" data-g="organize">
-    <button id="insert" data-i="insert" title="Insert pages from other PDFs after the current page">Insert</button>
+    <button id="insert" data-i="insert" title="Insert pages from other PDFs after the current page (Ctrl+Shift+I)">Insert</button>
     <button id="blank" data-i="blank" title="Insert a blank page after the current page">Blank Page</button>
-    <button id="rotl" data-i="rotl" title="Rotate selected pages left">Rotate Left</button>
-    <button id="rotr" data-i="rotr" title="Rotate selected pages right">Rotate Right</button>
-    <button id="del" data-i="trash" title="Delete selected pages">Delete</button>
+    <i class="sep"></i>
+    <button id="rotl" data-i="rotl" title="Rotate selected pages left (Ctrl+Shift+-)">Rotate Left</button>
+    <button id="rotr" data-i="rotr" title="Rotate selected pages right (Ctrl+Shift++)">Rotate Right</button>
+    <i class="sep"></i>
     <button id="extract" data-i="extract" title="Save the selected pages as a new PDF">Extract</button>
     <button id="png" data-i="png" title="Export the selected pages as PNG images">Export PNG</button>
+    <i class="sep"></i>
+    <button id="del" data-i="trash" title="Delete selected pages (Delete in the thumbnails, or Ctrl+Shift+D)">Delete</button>
   </div>
   <div class="grp" data-g="fill">
     <button data-tool="text" data-i="text" title="Click on the page to add text">Add Text</button>
@@ -94,20 +105,24 @@
   </div>
   <span class="sp"></span>
   <div id="props">
-    <label title="Colour"><input id="color" type="color" value="#e11d48"></label>
+    <label title="Colour of the next or the selected object">Colour <input id="color" type="color" value="#e11d48"></label>
     <label title="Line width">Width <input id="sw" type="number" min="0.5" max="30" step="0.5" value="2"></label>
     <label title="Text size">Size <input id="size" type="number" min="4" max="200" value="14"></label>
-    <select id="font" title="Font"><option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option></select>
+    <label title="Font">Font <select id="font"><option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option></select></label>
   </div>
   <button id="gclose" data-i="close" title="Close this tool (Esc)">Close</button>
 </div>
 
 <main>
-  <div id="navstrip"><button id="navThumbs" data-i="pages" title="Page thumbnails"></button></div>
-  <aside><h4>Page Thumbnails</h4><div id="thumbs" title="Click to select (Ctrl/Shift for several), drag to reorder"></div></aside>
+  <div id="navstrip"><button id="navThumbs" data-i="pages" title="Page thumbnails (F4)"></button></div>
+  <aside><h4>Page Thumbnails</h4><div id="thumbs" title="Click to select (Ctrl/Shift for several), drag to reorder, Delete removes, right-click for more"></div></aside>
   <div class="center"><section id="viewer" data-tool="select"></section></div>
-  <button id="rpToggle" data-i="next" title="Show or hide the tools pane"></button>
-  <div id="rp"><input id="rpSearch" type="search" placeholder="Search tools"><div id="rpList"></div></div>
+  <button id="rpToggle" data-i="next" title="Show or hide the right pane (Shift+F4)"></button>
+  <div id="rp">
+    <input id="rpSearch" type="search" placeholder="Search tools">
+    <div id="rpList"></div>
+    <div id="cmPane"><div id="cmCount"></div><div id="cmList"></div></div>
+  </div>
   <div id="empty">
     <h2>Welcome to PaperKit</h2>
     <button id="open2" data-i="open" class="primary">Open File</button>
@@ -128,37 +143,56 @@
     <button id="signOk" data-i="check" class="primary">Place</button>
   </div>
 </dialog>
+<dialog id="setDlg">
+  <h3>Settings</h3>
+  <div class="form">
+    <label>Appearance <select id="setTheme"><option value="system">Same as Windows</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <label>Zoom when a file opens <select id="setZoom"><option value="last">Keep the last zoom</option><option value="fitw">Fit width</option><option value="fitp">Fit page</option><option value="100">100%</option></select></label>
+    <label>Name on comments <input id="setAuthor" type="text" placeholder="Shown on your sticky notes"></label>
+    <label>Highlight colour <input id="setHl" type="color"></label>
+    <label>OCR language <select id="setOcr"></select></label>
+  </div>
+  <div class="row"><span class="sp"></span><button id="setCancel" data-i="close">Cancel</button><button id="setOk" data-i="check" class="primary">Save</button></div>
+</dialog>
 <dialog id="helpDlg">
   <h3>Keyboard shortcuts</h3>
   <div class="keys">
     <table>
-      <tr><th colspan="2">File and view</th></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd> / <kbd>S</kbd> / <kbd>P</kbd></td><td>Open / Save / Print</td></tr>
+      <tr><th colspan="2">File</th></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd> / <kbd>S</kbd> / <kbd>P</kbd> / <kbd>W</kbd></td><td>Open / Save / Print / Close</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></td><td>Undo / Redo</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Find (Enter next, Shift+Enter previous)</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Zoom in / out / fit width</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+wheel</td><td>Zoom at the pointer</td></tr>
-      <tr><td><kbd>PgUp</kbd> <kbd>PgDn</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>Previous, next, first, last page</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Settings</td></tr>
+      <tr><th colspan="2">View and pages</th></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd>, <kbd>F3</kbd> / <kbd>Shift</kbd>+<kbd>F3</kbd></td><td>Find, next / previous result</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd>, <kbd>Ctrl</kbd>+wheel</td><td>Zoom in / out</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>0</kbd> / <kbd>1</kbd> / <kbd>2</kbd></td><td>Fit page / 100% / Fit width</td></tr>
+      <tr><td><kbd>PgUp</kbd> <kbd>PgDn</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd> <kbd>Home</kbd> <kbd>End</kbd></td><td>Previous, next, first, last page</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd></td><td>Go to page number</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>+</kbd> / <kbd>-</kbd></td><td>Rotate page right / left</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> / <kbd>D</kbd></td><td>Insert PDF / Delete pages</td></tr>
+      <tr><td><kbd>Delete</kbd> in the thumbnails</td><td>Delete the selected pages</td></tr>
+      <tr><td><kbd>F4</kbd> / <kbd>Shift</kbd>+<kbd>F4</kbd></td><td>Thumbnails / right pane</td></tr>
       <tr><td>Middle mouse drag</td><td>Pan</td></tr>
       <tr><th colspan="2">Objects</th></tr>
-      <tr><td><kbd>Enter</kbd> or <kbd>F2</kbd>, double-click</td><td>Edit the selected text or note</td></tr>
-      <tr><td><kbd>Esc</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Cancel / finish a text box</td></tr>
-      <tr><td>Arrow keys (<kbd>Shift</kbd> = 10x)</td><td>Nudge</td></tr>
-      <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> / <kbd>D</kbd></td><td>Copy / cut / paste / duplicate (paste also takes an image from the clipboard)</td></tr>
-      <tr><td><kbd>Delete</kbd></td><td>Delete</td></tr>
-      <tr><td><kbd>]</kbd> / <kbd>[</kbd></td><td>Bring to front / send to back</td></tr>
+      <tr><td>Right-click</td><td>Menu for the object, the page or a thumbnail</td></tr>
+      <tr><td><kbd>Enter</kbd> or <kbd>F2</kbd>, double-click</td><td>Edit the selected text, open a note</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Finish typing, then deselect, then leave the tool</td></tr>
+      <tr><td>Arrow keys (<kbd>Shift</kbd> = 10x)</td><td>Nudge the selection</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> / <kbd>D</kbd></td><td>Copy / cut / paste / duplicate</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd></td><td>Select all / deselect</td></tr>
+      <tr><td><kbd>Delete</kbd>, <kbd>]</kbd> / <kbd>[</kbd></td><td>Delete, bring to front / send to back</td></tr>
       <tr><td><kbd>Shift</kbd> while drawing</td><td>Square, circle, 45 degree lines</td></tr>
     </table>
     <table>
       <tr><th colspan="2">Tools</th></tr>
       <tr><td><kbd>V</kbd></td><td>Select</td></tr><tr><td><kbd>H</kbd></td><td>Hand</td></tr>
       <tr><td><kbd>E</kbd></td><td>Edit text and images</td></tr><tr><td><kbd>T</kbd></td><td>Add text</td></tr>
-      <tr><td><kbd>U</kbd></td><td>Highlight</td></tr><tr><td><kbd>N</kbd></td><td>Note</td></tr>
-      <tr><td><kbd>D</kbd></td><td>Draw</td></tr><tr><td><kbd>R</kbd></td><td>Box</td></tr>
-      <tr><td><kbd>O</kbd></td><td>Ellipse</td></tr><tr><td><kbd>L</kbd></td><td>Line</td></tr>
-      <tr><td><kbd>A</kbd></td><td>Arrow</td></tr><tr><td><kbd>W</kbd></td><td>Whiteout</td></tr>
+      <tr><td><kbd>N</kbd></td><td>Sticky note</td></tr><tr><td><kbd>U</kbd></td><td>Highlight</td></tr>
+      <tr><td><kbd>D</kbd></td><td>Draw</td></tr><tr><td><kbd>L</kbd></td><td>Line</td></tr>
+      <tr><td><kbd>A</kbd></td><td>Arrow</td></tr><tr><td><kbd>R</kbd></td><td>Box</td></tr>
+      <tr><td><kbd>O</kbd></td><td>Ellipse</td></tr><tr><td><kbd>W</kbd></td><td>Whiteout</td></tr>
       <tr><td><kbd>B</kbd></td><td>Blackout</td></tr><tr><td><kbd>I</kbd></td><td>Add image</td></tr>
-      <tr><td><kbd>S</kbd></td><td>Sign</td></tr><tr><td><kbd>?</kbd></td><td>This list</td></tr>
+      <tr><td><kbd>S</kbd></td><td>Sign</td></tr><tr><td><kbd>F1</kbd> or <kbd>?</kbd></td><td>This list</td></tr>
     </table>
   </div>
   <div class="row"><span class="sp"></span><button id="helpClose" data-i="check" class="primary">Close</button></div>

@@ -32,16 +32,21 @@ and the tools pane on the right. Both side panes can be closed.
 
 ## Using it
 
-- Press `?` for the full shortcut list. Tools have single keys (V select, H hand, E edit, T text, U highlight, N note, D draw,
-  R box, O ellipse, L line, A arrow, W whiteout, B blackout, I image, S sign).
-- Edit (E): click PDF text or an image to select it, click selected text again (or Enter / double-click) to change it,
-  drag to move it, Delete to remove it. Shift+click or drag a box selects several; Ctrl+A selects everything on the page.
-- In Select (V) the same works for the objects you added. A text box closes on a click outside it, Esc (cancel) or Ctrl+Enter.
-- Arrow keys nudge the selected object, Ctrl+C / X / V / D copy, cut, paste and duplicate it, `]` and `[` change its stacking.
-  Ctrl+V also pastes an image from the clipboard. With an image selected, Add Image replaces it.
-- Ctrl+wheel zooms at the pointer; the middle mouse button or the Hand tool pans. Shift while drawing gives squares,
-  circles and 45 degree lines.
-- Zoom and the drawing style (colour, width, size, font) are remembered between visits.
+- The toolbar is grouped and labelled: File, Edit (undo/redo), Page, Pointer (Select, Hand), Zoom, and Find on the right.
+  Dark mode, Settings and the shortcut list are at the top right. Press F1 for all shortcuts.
+- **Edit (E):** click PDF text to type in it; the caret goes where you clicked, and double-click selects a word.
+  Esc finishes typing and leaves the text selected, so Delete then removes it. Drag text or images to move them.
+  Shift+click or drag a box selects several; Ctrl+A selects everything on the page.
+- **Right-click** an object, the page or a page thumbnail for its menu (edit, cut, copy, paste, duplicate, delete, order,
+  add text or a note here, zoom, rotate, insert, extract).
+- **Comments:** Sticky Note (N) places a note and opens its pop-up. Click a note to read or change it, drag it to move it.
+  While Comment is open, the right pane lists every comment by page; click one to jump to it.
+  Sticky notes already in a PDF are loaded as notes and can be changed or deleted.
+- **Pages:** select thumbnails (Ctrl/Shift for several) and press Delete, or drag them to reorder.
+- **Settings (Ctrl+K):** light, dark or same as Windows; zoom when a file opens; your name on comments; highlight colour; OCR language.
+- Standard keys: Ctrl+0 fit page, Ctrl+1 100%, Ctrl+2 fit width, F3 / Shift+F3 next and previous result, Ctrl+W close,
+  Ctrl+Shift+N go to page, Ctrl+Shift+Plus / Minus rotate, F4 / Shift+F4 side panes, arrow keys nudge the selection.
+- Zoom, drawing style and settings are remembered between visits.
 
 ## Limits
 
@@ -53,7 +58,8 @@ and the tools pane on the right. Both side panes can be closed.
 - Saving always writes a new file (`name-edited.pdf`). If the pages were reordered, deleted or merged, filled form fields are
   flattened and bookmarks are dropped; with the page order untouched they are kept.
 - Password-protected PDFs can be viewed but not saved.
-- Sticky notes are saved as real PDF comments. Other viewers show them; PaperKit itself does not draw them after reopening.
+- Sticky notes are saved as real PDF comments and load again as notes. Replies and review status that another program
+  attached to a note are not kept. A note made by another program keeps its old icon on the page until the file is saved and reopened.
 - OCR needs internet: the engine and language data load from the jsDelivr CDN. The page image is recognised inside the browser
   and is not uploaded.
 - Not tested yet: opening straight from `file://`, the print dialog, the save dialog, and large or unusual real-world PDFs.
@@ -84,7 +90,7 @@ It runs with `isEvalSupported: false`, which closes the known font-script hole i
 
 ## Desktop program (Windows)
 
-`dist/PaperKit-Setup-0.3.0.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
+`dist/PaperKit-Setup-0.4.0.exe` installs PaperKit as a normal Windows program (per user, no admin rights, Start menu and
 desktop shortcut, uninstall from Windows settings). It adds PaperKit to the "Open with" list for PDF files.
 
 - Build it again with `npm install` and then `npm run dist`. `npm start` runs it from source. `npm run icon` redraws the icon.
