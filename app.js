@@ -1376,8 +1376,9 @@ document.querySelectorAll('input[type=number]').forEach(inp => {
   for (const d of [1, -1]) {
     const b = h('button', d > 0 ? 'up' : 'dn', box); b.type = 'button'; b.tabIndex = -1; b.innerHTML = icon(d > 0 ? 'up2' : 'dn2'); let t = 0, r = 0, held = false;
     const stop = () => { clearTimeout(t); clearInterval(r); if (held) { held = false; inp.dispatchEvent(new Event('change', { bubbles: true })); backToText(); } };
-    b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); held = true; bump(d); t = setTimeout(() => { r = setInterval(() => bump(d), 60); }, 350); };
-    b.onpointerup = b.onpointerleave = stop;
+    // press = one step; keep it pressed = it repeats (the button keeps the pointer, so sliding off it does not stop the repeat)
+    b.onpointerdown = e => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (err) {} stop(); held = true; bump(d); t = setTimeout(() => { r = setInterval(() => bump(d), 55); }, 320); };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop;
   }
   inp.addEventListener('wheel', e => { if (document.activeElement !== inp) return; e.preventDefault(); bump(e.deltaY < 0 ? 1 : -1); inp.dispatchEvent(new Event('change', { bubbles: true })); }, { passive: false });
 });

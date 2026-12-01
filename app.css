@@ -253,16 +253,18 @@ body.scrubbing, body.scrubbing * { cursor: ew-resize !important; user-select: no
 /* Find: the result arrows show only when something was found; the box is longer while there is nothing to step through */
 .tg.find:not(.has) #findPrev, .tg.find:not(.has) #find, #qinfo:empty { display: none; }
 .tg.find:not(.has) #q { width: 260px; }
-/* number boxes: no browser spin buttons; small arrows lie over the right edge on hover and take no room */
-input[type=number] { appearance: textfield; -moz-appearance: textfield; text-align: center; padding: 0 4px; }
+/* number boxes: no browser spin buttons; two small arrows sit at the right edge, always visible, hidden only while the value is dragged */
+input[type=number] { appearance: textfield; -moz-appearance: textfield; text-align: center; width: 60px; padding: 0 17px 0 4px; }
 input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .num { position: relative; display: inline-flex; }
-:is(#bar1, #bar2, body) .num button { position: absolute; right: 1px; width: 15px; min-width: 0; height: calc(50% - 1px); padding: 0; border: 0; border-radius: 3px; flex-direction: row; background: var(--field); color: var(--mut); opacity: 0; transition: opacity .12s; }
-.num .up { top: 1px; }
-.num .dn { bottom: 1px; }
-.num:hover button, .num:focus-within button { opacity: 1; }
+:is(#bar1, #bar2, body) .num button { position: absolute; right: 2px; width: 15px; min-width: 0; height: calc(50% - 2px); padding: 0; border: 0; border-radius: 3px; flex-direction: row; background: transparent; color: var(--mut); }
+.num .up { top: 2px; }
+.num .dn { bottom: 2px; }
 :is(#bar1, #bar2, body) .num button:hover { background: var(--acc2); color: var(--acc-ink); }
+:is(#bar1, #bar2, body) .num button:active { background: var(--acc); color: #fff; }
 :is(#bar1, #bar2, body) .num button svg { width: 11px; height: 11px; stroke-width: 2.6; }
+body.scrubbing .num button { visibility: hidden; }
+#pnum { width: 56px; }
 /* pane edges that can be dragged */
 .rz { width: 6px; margin: 0 -3px; flex: none; position: relative; z-index: 6; cursor: col-resize; }
 .rz:hover, .rz.on { background: var(--acc); }
