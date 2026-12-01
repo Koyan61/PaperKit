@@ -434,8 +434,9 @@ async function getPaths(p) {
       else if (f === O.paintFormXObjectBegin) { st.push({ ...g }); if (a[0]) g.m = T(g.m, a[0]); }
       else if (f === O.setLineWidth) g.lw = a[0]; else if (f === O.setStrokeRGBColor) g.sc = col(a); else if (f === O.setFillRGBColor) g.fc = col(a);
       else if (f === O.constructPath) {
-        let j = k + 1; while (ol.fnArray[j] === O.clip || ol.fnArray[j] === O.eoClip) j++;
+        let j = k + 1, pops = 0; while (ol.fnArray[j] === O.clip || ol.fnArray[j] === O.eoClip || ol.fnArray[j] === O.restore) { if (ol.fnArray[j] === O.restore) pops++; j++; } // some files restore the state between the outline and its paint command
         const kind = paint[ol.fnArray[j]]; if (!kind) continue; // a clipping outline, never drawn
+        const gp = pops && st.length >= pops ? st[st.length - pops] : g; // the state the paint command runs in: its colours and line width
         const t = T(p.vt, g.m), c = a[1]; let d = '', n = 0, lx = 0, ly = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
         const pt = (x, y) => { const q = apply(t, x, y); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); lx = x; ly = y; return q[0].toFixed(2) + ' ' + q[1].toFixed(2); };
         for (const op of a[0]) {
@@ -448,8 +449,8 @@ async function getPaths(p) {
           else if (op === O.rectangle) { const x = c[n++], y = c[n++], w = c[n++], hh = c[n++]; d += 'M' + pt(x, y) + 'L' + pt(x + w, y) + 'L' + pt(x + w, y + hh) + 'L' + pt(x, y + hh) + 'Z'; }
         }
         if (x1 < x0) continue;
-        const sw = Math.max(0.3, g.lw * Math.sqrt(Math.abs(t[0] * t[3] - t[1] * t[2]))), pad = kind.includes('s') ? sw / 2 : 0;
-        out.push({ path: 1, d, kind, sw, sc: g.sc, fc: g.fc, x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad });
+        const sw = Math.max(0.3, gp.lw * Math.sqrt(Math.abs(t[0] * t[3] - t[1] * t[2]))), pad = kind.includes('s') ? sw / 2 : 0;
+        out.push({ path: 1, d, kind, sw, sc: gp.sc, fc: gp.fc, x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad });
       }
     }
     pathCache.set(key, out.filter(b => b.w * b.h < p.w * p.h * 0.9).sort((a, b) => b.w * b.h - a.w * a.h)); // no page backgrounds; small ones on top
@@ -500,7 +501,7 @@ async function makeImage(i, B) {
   p.objs.push(coverBox(b, sampleColors(i, b).bg, doneKey('i', B)), o); return o;
 }
 // a drawing is hidden by the same outline painted in the background colour, so what lies inside a box or beside a line stays visible
-const coverPath = (i, it) => { const bg = sampleColors(i, it).bg; return { t: 'path', d: it.d, x: 0, y: 0, bx: it.x, by: it.y, stroke: it.kind.includes('s') ? bg : 'none', fill: it.kind.includes('f') ? bg : 'none', sw: it.sw + 1.2, key: hintKey(it) }; };
+const coverPath = (i, it) => { const bg = sampleColors(i, it).bg; return { t: 'path', d: it.d, x: 0, y: 0, bx: it.x, by: it.y, stroke: bg, fill: it.kind.includes('f') ? bg : 'none', sw: (it.kind.includes('s') ? it.sw : 0) + 1.6, key: hintKey(it) }; }; // always with an edge: it hides the soft rim that a filled shape would leave behind
 function makePath(i, it) {
   const o = { t: 'path', d: it.d, x: 0, y: 0, bx: it.x, by: it.y, stroke: it.kind.includes('s') ? it.sc : 'none', fill: it.kind.includes('f') ? it.fc : 'none', sw: it.sw, pdf: 1 };
   S.pages[i].objs.push(coverPath(i, it), o); return o;
