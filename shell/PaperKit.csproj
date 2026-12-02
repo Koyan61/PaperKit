@@ -7,11 +7,12 @@
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>PaperKit</AssemblyName>
     <RootNamespace>PaperKit</RootNamespace>
-    <Version>0.7.0</Version>
+    <!-- The one version number is in ../VERSION; tools/bump.py changes it everywhere. -->
+    <Version>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\VERSION').Trim())</Version>
     <Product>PaperKit</Product>
     <Company>BAKKAL</Company>
     <Authors>BAKKAL</Authors>
-    <Description>Local PDF viewer and editor</Description>
+    <Description>Free PDF reader and editor</Description>
     <Copyright>BAKKAL</Copyright>
     <ApplicationIcon>..\build\icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
