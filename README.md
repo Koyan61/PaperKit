@@ -18,7 +18,7 @@
   <a href="https://github.com/Koyan61/PaperKit/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/Koyan61/PaperKit?label=version"></a>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4">
   <img alt="Size 9 MB" src="https://img.shields.io/badge/size-9%20MB-success">
-  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+  <a href="LICENSE"><img alt="Free for non-commercial use" src="https://img.shields.io/badge/license-non--commercial-blue"></a>
 </p>
 
 ![PaperKit with a report open, the Comment tools above and the tools pane on the right](docs/screenshot-dark.png)
@@ -34,7 +34,7 @@ no trial that runs out, no watermark on your saved files. Your documents never l
 | 💬 **Comment** | Sticky notes, highlights, text boxes, pen, lines, arrows, boxes and ellipses. Every comment in one list, by page. Notes are saved as real PDF comments that other PDF programs can read. |
 | 📄 **Organise pages** | Drag thumbnails to reorder. Rotate, delete, insert blank pages, extract pages, merge other PDFs, export pages as images. |
 | 🖊️ **Fill & sign** | Fill in PDF forms. Draw your signature or load a picture of it and place it anywhere. |
-| 🔍 **Enhance scans (OCR)** | Turn scanned pages and photos into searchable, select able, editable text. English and Turkish built in, works offline. |
+| 🔍 **Enhance scans (OCR)** | Turn scanned pages and photos into searchable, selectable, editable text. English and Turkish built in, works offline. |
 | 🗂️ **Work on many files** | Every PDF opens in its own tab with its own undo history. |
 | 🎨 **Made to be comfortable** | Light and dark mode, Turkish and English, resizable panes, your installed fonts, a color picker with a pipette, and the keyboard shortcuts you already know (Ctrl+S, Ctrl+Z, Ctrl+F, F3 …). |
 
@@ -42,11 +42,11 @@ no trial that runs out, no watermark on your saved files. Your documents never l
 
 ## Why PaperKit?
 
-- **Free, for good.** MIT license. Use it at home, at school or at work, as much as you like.
+- **Free, for good.** No price, no subscription, no ads. Free for personal use, schools, charities and public institutions.
 - **Private.** Nothing is uploaded. No account, no tracking, no ads.
 - **Light.** One 9 MB program. It uses the browser engine already built into Windows (WebView2), so it doesn't ship one of its own.
 - **Portable.** No installation and no admin rights. Run it from your desktop or a USB stick.
-- **Open.** All the source code is here. Read it, change it, share it.
+- **Open source code.** All the code is here. Read it, change it, share it (not for commercial use; see [License](#license)).
 
 ## Get started
 
@@ -77,7 +77,7 @@ To remove PaperKit, delete `PaperKit.exe` and the folder `%LOCALAPPDATA%\PaperKi
 
 - **Whiteout, blackout and Edit PDF hide content; they don't remove it.** The original stays inside the file. Don't use
   them to black out secrets before sharing a file.
-- Fonts from your computer are embedded in the saved PDF. Check a font's licence before sharing files that use it.
+- Fonts from your computer are embedded in the saved PDF. Check a font's license before sharing files that use it.
 - More details and limits are in the [user guide](docs/GUIDE.md#limits).
 
 ## Versions
@@ -95,12 +95,24 @@ Found a bug or have an idea? [Open an issue](https://github.com/Koyan61/PaperKit
 Want to help with the code? Read [CONTRIBUTING.md](CONTRIBUTING.md). How the program is built is in the
 [developer notes](docs/DEVELOPER.md).
 
-## Licence
+## License
 
-PaperKit is made by **BAKKAL** and released under the [MIT licence](LICENSE): you may use, copy, change and share it,
-also commercially, as long as the copyright notice stays with it.
+Copyright (c) 2026 BAKKAL. PaperKit is released under the
+[PolyForm Noncommercial License 1.0.0](LICENSE).
 
-### Credits and licences
+| ✅ You may | ❌ You may not |
+|---|---|
+| Use PaperKit for free, for anything non-commercial: personal use, hobby projects, study and research | Sell PaperKit, or a changed version of it |
+| Use it at schools, charities, public research, health and government institutions | Use it in or for a business, or in anything that makes money |
+| Change the code and make your own version | Put it inside a paid product, service or app |
+| Share PaperKit or your version, free of charge | Remove the copyright notice or the license |
+
+When you share PaperKit or a version of it, include the [LICENSE](LICENSE) file, with its "Required Notice" line naming
+BAKKAL. For commercial use, ask the author by [opening an issue](https://github.com/Koyan61/PaperKit/issues).
+
+### Credits and licenses
+
+These libraries keep their own licenses, which allow this use. PaperKit's non-commercial license covers only PaperKit's own code.
 
 | Component | Version | License | Use |
 |---|---|---|---|
@@ -109,9 +121,9 @@ also commercially, as long as the copyright notice stays with it.
 | [@pdf-lib/fontkit](https://github.com/Hopding/fontkit) | 1.1.1 | MIT | Embeds the fonts |
 | [Tesseract.js](https://github.com/naptha/tesseract.js) and [tesseract.js-core](https://github.com/naptha/tesseract.js-core) | 5.1.1 | Apache-2.0 | OCR |
 | [tessdata](https://github.com/tesseract-ocr/tessdata_best) (eng, tur) | 4.0.0 best-int | Apache-2.0 | OCR language data |
-| [DejaVu fonts](https://dejavu-fonts.github.io/) | 2.37 | Bitstream Vera / DejaVu licence (free) | Font for added text |
+| [DejaVu fonts](https://dejavu-fonts.github.io/) | 2.37 | Bitstream Vera / DejaVu license (free) | Font for added text |
 | [Microsoft WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) | 1.0.4370.26 | BSD-3-Clause | Windows program |
-| Icons and app icon | - | Drawn for PaperKit, MIT | Interface |
+| Icons and app icon | - | Drawn for PaperKit, same license as PaperKit | Interface |
 
 PaperKit is an independent project. It is not affiliated with or endorsed by Adobe. Adobe and Acrobat are trademarks of
 Adobe Inc.

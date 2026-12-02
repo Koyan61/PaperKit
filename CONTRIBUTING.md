@@ -26,7 +26,8 @@ Open an issue first and describe the problem it solves. Small, focused ideas are
 - Test in the browser (`start.bat`, then `http://localhost:8791`) and, if you touch `shell/`, build the exe and run the
   build check described in the README.
 - Add a line under `## [Unreleased]` in `CHANGELOG.md`.
-- By sending a pull request you agree that your work is released under the MIT licence of this project.
+- By sending a pull request you agree that your work is released under this project's licence
+  (PolyForm Noncommercial 1.0.0, see `LICENSE`), and that the author (BAKKAL) may also license it to others.
 
 ## Rules
 

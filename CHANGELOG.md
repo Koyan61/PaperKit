@@ -14,9 +14,13 @@ The running program shows its version on the start screen and at the bottom of t
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-02
+- Licence changed from MIT to the PolyForm Noncommercial License 1.0.0: free to use, change and share, but not for
+  commercial use and not for sale. The in-app label and README say so.
+
 ## [1.0.0] - 2026-12-02
 
-First public release, under the MIT licence.
+First public release (under the MIT licence; replaced in 1.0.1).
 
 - Version number shown in the app (start screen and Shortcuts window); one `VERSION` file feeds the build.
 - README, licence, contributing rules and this changelog.
