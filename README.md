@@ -21,7 +21,7 @@
   <a href="LICENSE"><img alt="License: PolyForm Shield 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Shield-blue"></a>
 </p>
 
-![PaperKit with a report open, the Comment tools above and the tools pane on the right](docs/screenshot-dark.png)
+![PaperKit in dark mode with three PDFs open in tabs, writing a sticky-note comment on a report](docs/screenshot-dark.png)
 
 ## Do more with your PDFs. For free.
 
@@ -38,7 +38,7 @@ no trial that runs out, no watermark on your saved files. Your documents never l
 | 🗂️ **Work on many files** | Every PDF opens in its own tab with its own undo history. |
 | 🎨 **Made to be comfortable** | Light and dark mode, Turkish and English, resizable panes, your installed fonts, a color picker with a pipette, and the keyboard shortcuts you already know (Ctrl+S, Ctrl+Z, Ctrl+F, F3 …). |
 
-![Edit PDF: a sentence of the PDF opened for typing, with "24 percent" just changed and selected](docs/screenshot-edit.png)
+![Edit PDF with three PDFs open in tabs: a sentence of the PDF opened for typing, with "24 percent" just changed and selected](docs/screenshot-edit.png)
 
 ## Why PaperKit?
 
