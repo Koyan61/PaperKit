@@ -5,7 +5,7 @@
 <h1 align="center">PaperKit</h1>
 
 <p align="center">
-  <b>The free PDF editor. View, edit, comment, sign and organise PDFs: no subscription, no account, no upload.</b>
+  <b>The free PDF editor. View, edit, comment, sign and organize PDFs: no subscription, no account, no upload.</b>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-blue"></a>
 </p>
 
-![PaperKit with a report open, the Comment tools above and the tools pane on the right](docs/screenshot-light.png)
+![PaperKit with a report open, the Comment tools above and the tools pane on the right](docs/screenshot-dark.png)
 
 ## Do more with your PDFs. For free.
 
@@ -34,15 +34,15 @@ no trial that runs out, no watermark on your saved files. Your documents never l
 | 💬 **Comment** | Sticky notes, highlights, text boxes, pen, lines, arrows, boxes and ellipses. Every comment in one list, by page. Notes are saved as real PDF comments that other PDF programs can read. |
 | 📄 **Organise pages** | Drag thumbnails to reorder. Rotate, delete, insert blank pages, extract pages, merge other PDFs, export pages as images. |
 | 🖊️ **Fill & sign** | Fill in PDF forms. Draw your signature or load a picture of it and place it anywhere. |
-| 🔍 **Enhance scans (OCR)** | Turn scanned pages and photos into searchable, selectable, editable text. English and Turkish built in, works offline. |
+| 🔍 **Enhance scans (OCR)** | Turn scanned pages and photos into searchable, select able, editable text. English and Turkish built in, works offline. |
 | 🗂️ **Work on many files** | Every PDF opens in its own tab with its own undo history. |
-| 🎨 **Made to be comfortable** | Light and dark mode, Turkish and English, resizable panes, your installed fonts, a colour picker with a pipette, and the keyboard shortcuts you already know (Ctrl+S, Ctrl+Z, Ctrl+F, F3 …). |
+| 🎨 **Made to be comfortable** | Light and dark mode, Turkish and English, resizable panes, your installed fonts, a color picker with a pipette, and the keyboard shortcuts you already know (Ctrl+S, Ctrl+Z, Ctrl+F, F3 …). |
 
-![The same window in dark mode](docs/screenshot-dark.png)
+![The same window in dark mode](docs/screenshot-light.png)
 
 ## Why PaperKit?
 
-- **Free, for good.** MIT licence. Use it at home, at school or at work, as much as you like.
+- **Free, for good.** MIT license. Use it at home, at school or at work, as much as you like.
 - **Private.** Nothing is uploaded. No account, no tracking, no ads.
 - **Light.** One 9 MB program. It uses the browser engine already built into Windows (WebView2), so it doesn't ship one of its own.
 - **Portable.** No installation and no admin rights. Run it from your desktop or a USB stick.
@@ -102,7 +102,7 @@ also commercially, as long as the copyright notice stays with it.
 
 ### Credits and licences
 
-| Component | Version | Licence | Use |
+| Component | Version | License | Use |
 |---|---|---|---|
 | [PDF.js](https://github.com/mozilla/pdf.js) (Mozilla) | 3.11.174 | Apache-2.0 | Draws pages, reads text and form fields |
 | [pdf-lib](https://github.com/Hopding/pdf-lib) (Andrew Dillon) | 1.17.1 | MIT | Writes the saved PDF |
