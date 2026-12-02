@@ -86,7 +86,7 @@ const exact = {
   'This PDF is protected, so its pages cannot be copied as they are.\n\nSave a copy in which every page is a picture? Your changes are kept and the text stays searchable, but the original text can no longer be edited or copied exactly.':
     'Bu PDF korumalı olduğu için sayfaları olduğu gibi kopyalanamıyor.\n\nHer sayfanın bir resim olduğu bir kopya kaydedilsin mi? Değişiklikleriniz korunur ve metin aranabilir kalır, ancak özgün metin artık düzenlenemez veya birebir kopyalanamaz.',
   // shortcut list
-  'Keyboard shortcuts': 'Klavye kısayolları', '· BAKKAL · free for non-commercial use': '· BAKKAL · ticari olmayan kullanım için ücretsiz','Open / Save / Print / Close': 'Aç / Kaydet / Yazdır / Kapat', 'Undo / Redo': 'Geri Al / Yinele', 'View and pages': 'Görünüm ve sayfalar',
+  'Keyboard shortcuts': 'Klavye kısayolları', '· made by BAKKAL · free to use': '· BAKKAL tarafından yapıldı · ücretsiz', 'Open / Save / Print / Close': 'Aç / Kaydet / Yazdır / Kapat', 'Undo / Redo': 'Geri Al / Yinele', 'View and pages': 'Görünüm ve sayfalar',
   'Find, next / previous result': 'Bul, sonraki / önceki sonuç', 'Zoom in / out': 'Yakınlaştır / uzaklaştır', '+wheel': '+tekerlek', 'Fit page / 100% / Fit width': 'Sayfaya sığdır / %100 / Genişliğe sığdır',
   'Previous, next, first, last page': 'Önceki, sonraki, ilk, son sayfa', 'Go to page number': 'Sayfa numarasına git', 'Rotate page right / left': 'Sayfayı sağa / sola döndür',
   'Insert PDF / Delete pages': 'PDF ekle / Sayfaları sil', 'in the thumbnails': 'minik resimlerde', 'Delete the selected pages': 'Seçili sayfaları sil', 'Thumbnails / right pane': 'Minik resimler / sağ bölme',

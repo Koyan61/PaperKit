@@ -14,6 +14,10 @@ The running program shows its version on the start screen and at the bottom of t
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-02
+- License changed to the PolyForm Shield License 1.0.0: free for everyone, companies included, to use, change, contribute
+  and share, with credit to BAKKAL. Selling PaperKit or releasing it as your own PDF program is not allowed.
+
 ## [1.0.1] - 2026-12-02
 - Licence changed from MIT to the PolyForm Noncommercial License 1.0.0: free to use, change and share, but not for
   commercial use and not for sale. The in-app label and README say so.

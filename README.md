@@ -18,7 +18,7 @@
   <a href="https://github.com/Koyan61/PaperKit/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/Koyan61/PaperKit?label=version"></a>
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4">
   <img alt="Size 9 MB" src="https://img.shields.io/badge/size-9%20MB-success">
-  <a href="LICENSE"><img alt="Free for non-commercial use" src="https://img.shields.io/badge/license-non--commercial-blue"></a>
+  <a href="LICENSE"><img alt="License: PolyForm Shield 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Shield-blue"></a>
 </p>
 
 ![PaperKit with a report open, the Comment tools above and the tools pane on the right](docs/screenshot-dark.png)
@@ -42,11 +42,11 @@ no trial that runs out, no watermark on your saved files. Your documents never l
 
 ## Why PaperKit?
 
-- **Free, for good.** No price, no subscription, no ads. Free for personal use, schools, charities and public institutions.
+- **Free, for good.** No price, no subscription, no ads. Free for everyone: at home, at school and at work.
 - **Private.** Nothing is uploaded. No account, no tracking, no ads.
 - **Light.** One 9 MB program. It uses the browser engine already built into Windows (WebView2), so it doesn't ship one of its own.
 - **Portable.** No installation and no admin rights. Run it from your desktop or a USB stick.
-- **Open source code.** All the code is here. Read it, change it, share it (not for commercial use; see [License](#license)).
+- **Open source code.** All the code is here. Read it, change it, share it (see [License](#license)).
 
 ## Get started
 
@@ -97,22 +97,21 @@ Want to help with the code? Read [CONTRIBUTING.md](CONTRIBUTING.md). How the pro
 
 ## License
 
-Copyright (c) 2026 BAKKAL. PaperKit is released under the
-[PolyForm Noncommercial License 1.0.0](LICENSE).
+Copyright (c) 2026 BAKKAL. PaperKit is released under the [PolyForm Shield License 1.0.0](LICENSE).
 
 | ✅ You may | ❌ You may not |
 |---|---|
-| Use PaperKit for free, for anything non-commercial: personal use, hobby projects, study and research | Sell PaperKit, or a changed version of it |
-| Use it at schools, charities, public research, health and government institutions | Use it in or for a business, or in anything that makes money |
-| Change the code and make your own version | Put it inside a paid product, service or app |
-| Share PaperKit or your version, free of charge | Remove the copyright notice or the license |
+| Use PaperKit for free, for anything: at home, at school, at work, in a company | Sell PaperKit, or a changed version of it |
+| Change the code and make your own version for yourself or your organisation | Release PaperKit, or a changed version, as your own PDF program or service |
+| Contribute your changes back to this project | Remove BAKKAL's name, the copyright notice or the license |
+| Share copies of PaperKit, with this license and credit to BAKKAL | |
 
-When you share PaperKit or a version of it, include the [LICENSE](LICENSE) file, with its "Required Notice" line naming
-BAKKAL. For commercial use, ask the author by [opening an issue](https://github.com/Koyan61/PaperKit/issues).
+When you share PaperKit or a version of it, include the [LICENSE](LICENSE) file with its "Required Notice" line naming
+BAKKAL. For anything the license doesn't allow, ask the author by [opening an issue](https://github.com/Koyan61/PaperKit/issues).
 
 ### Credits and licenses
 
-These libraries keep their own licenses, which allow this use. PaperKit's non-commercial license covers only PaperKit's own code.
+These libraries keep their own licenses, which allow this use. PaperKit's own license covers only PaperKit's own code.
 
 | Component | Version | License | Use |
 |---|---|---|---|
